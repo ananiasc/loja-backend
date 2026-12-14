@@ -111,7 +111,8 @@ class CatalogoControllerTest {
                 .andExpect(jsonPath("$.categoria.slug").value("perifericos"))
                 .andExpect(jsonPath("$.precoOriginal").value(nullValue()))
                 .andExpect(jsonPath("$.percentualDesconto").value(nullValue()))
-                .andExpect(jsonPath("$.nota").value(0.0));
+                .andExpect(jsonPath("$.nota").value(0.0))
+                .andExpect(jsonPath("$.imagem").value(nullValue()));
     }
 
     @Test

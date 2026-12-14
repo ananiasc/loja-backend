@@ -19,12 +19,9 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.everyItem;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
-import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.head;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -74,7 +71,7 @@ class HomepageControllerTest {
                 .andExpect(jsonPath("$[1].preco").value(240.00))
                 .andExpect(jsonPath("$[1].precoOriginal").value(260.00))
                 .andExpect(jsonPath("$[1].disponivel").value(true))
-                .andExpect(jsonPath("$[1].imagemUrl").value("/imagens/produtos/skinny-fit-jeans.avif"))
+                .andExpect(jsonPath("$[1].imagem").value("skinny-fit-jeans.avif"))
                 .andExpect(jsonPath("$[1].categoria.slug").value("jeans"));
         mvc.perform(get(PRODUTOS_DA_SECAO, "top-selling"))
                 .andExpect(status().isOk())
@@ -161,7 +158,9 @@ class HomepageControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].precoOriginal").value(232.00))
                 .andExpect(jsonPath("$.content[0].percentualDesconto").value(9))
-                .andExpect(jsonPath("$.content[0].nota").value(5.0));
+                .andExpect(jsonPath("$.content[0].nota").value(5.0))
+                .andExpect(jsonPath("$.content[0].imagem").value("vertical-striped-shirt.avif"))
+                .andExpect(jsonPath("$.content[0].imagemUrl").doesNotExist());
     }
 
     @Test
@@ -170,7 +169,7 @@ class HomepageControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[*].nome", contains("Casual", "Formal", "Party", "Gym")))
                 .andExpect(jsonPath("$[0].slug").value("casual"))
-                .andExpect(jsonPath("$[0].imagemUrl").value("/imagens/estilos/casual.avif"));
+                .andExpect(jsonPath("$[0].imagem").value("casual.avif"));
     }
 
     @Test
@@ -190,29 +189,9 @@ class HomepageControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.estatisticas[*].valor", contains("200+", "2,000+", "30,000+")))
                 .andExpect(jsonPath("$.marcas[*].nome", contains("Versace", "Zara", "Gucci", "Prada", "Calvin Klein")))
-                .andExpect(jsonPath("$.marcas[*].logoUrl", contains(
-                        "/imagens/marcas/versace.svg", null, null,
-                        "/imagens/marcas/prada.svg", "/imagens/marcas/calvin-klein.svg")));
-    }
-
-    @ParameterizedTest
-    @CsvSource({
-            "/imagens/produtos/skinny-fit-jeans.avif, image/avif",
-            "/imagens/estilos/casual.avif, image/avif",
-            "/imagens/marcas/versace.svg, image/svg+xml"})
-    void serveImagensComTipoECache(String caminho, String tipo) throws Exception {
-        mvc.perform(get(caminho))
-                .andExpect(status().isOk())
-                .andExpect(content().contentType(tipo))
-                .andExpect(header().string("Cache-Control", startsWith("max-age=86400")));
-    }
-
-    @Test
-    void serveTodasAsImagensCitadasNoBanco() throws Exception {
-        for (String caminho : jdbc.queryForList(
-                "select imagem_url from produto union all select imagem_url from estilo", String.class)) {
-            mvc.perform(get(caminho)).andExpect(status().isOk());
-        }
+                .andExpect(jsonPath("$.marcas[*].logo", contains(
+                        "versace.svg", null, null,
+                        "prada.svg", "calvin-klein.svg")));
     }
 
     @Test
@@ -226,7 +205,7 @@ class HomepageControllerTest {
     @ParameterizedTest
     @ValueSource(strings = {
             "/api/categorias", "/api/produtos", "/api/produtos/1", "/api/secoes", "/api/secoes/new-arrivals/produtos",
-            "/api/estilos", "/api/avaliacoes", "/api/institucional", "/imagens/marcas/versace.svg"})
+            "/api/estilos", "/api/avaliacoes", "/api/institucional"})
     void liberaHeadNasRotasPublicas(String caminho) throws Exception {
         mvc.perform(head(caminho)).andExpect(status().isOk());
     }

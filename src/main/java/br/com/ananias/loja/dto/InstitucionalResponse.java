@@ -7,6 +7,6 @@ public record InstitucionalResponse(List<Estatistica> estatisticas, List<Marca> 
     public record Estatistica(String valor, String rotulo) {
     }
 
-    public record Marca(String nome, String logoUrl) {
+    public record Marca(String nome, String logo) {
     }
 }

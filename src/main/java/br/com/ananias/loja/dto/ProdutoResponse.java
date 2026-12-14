@@ -13,7 +13,7 @@ public record ProdutoResponse(
         Integer percentualDesconto,
         BigDecimal nota,
         boolean disponivel,
-        String imagemUrl,
+        String imagem,
         CategoriaResponse categoria) {
 
     public static ProdutoResponse de(Produto produto) {
@@ -26,7 +26,7 @@ public record ProdutoResponse(
                 produto.getPercentualDesconto(),
                 produto.getNota(),
                 produto.getEstoque() > 0,
-                produto.getImagemUrl(),
+                NomeDaImagem.de(produto.getImagemUrl()),
                 CategoriaResponse.de(produto.getCategoria()));
     }
 }

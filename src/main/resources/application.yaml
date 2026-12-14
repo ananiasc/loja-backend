@@ -9,12 +9,10 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate
-  web:
-    resources:
-      cache:
-        cachecontrol:
-          max-age: 1d
-          cache-public: true
+  flyway:
+    placeholders:
+      imagens-endpoint: ${loja.imagens.endpoint}
+      imagens-bucket: ${loja.imagens.bucket}
 
 server:
   port: 8081
@@ -25,3 +23,8 @@ loja:
     validade: 1h
   cors:
     origens: ${LOJA_CORS_ORIGENS}
+  imagens:
+    endpoint: ${LOJA_IMAGENS_ENDPOINT}
+    bucket: ${LOJA_IMAGENS_BUCKET}
+    chave-acesso: ${LOJA_IMAGENS_CHAVE_ACESSO}
+    chave-secreta: ${LOJA_IMAGENS_CHAVE_SECRETA}

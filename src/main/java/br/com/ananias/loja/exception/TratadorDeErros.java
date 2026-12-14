@@ -28,6 +28,11 @@ public class TratadorDeErros extends ResponseEntityExceptionHandler {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, erro.getMessage());
     }
 
+    @ExceptionHandler(ArmazenamentoIndisponivelException.class)
+    ProblemDetail armazenamentoIndisponivel(ArmazenamentoIndisponivelException erro) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, erro.getMessage());
+    }
+
     @ExceptionHandler(BadCredentialsException.class)
     ProblemDetail credenciaisInvalidas(BadCredentialsException erro) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, "E-mail ou senha inválidos");

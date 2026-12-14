@@ -6,6 +6,7 @@ API da loja virtual acessada pelos clientes. Usa:
 - Spring Boot 4.2.0 (Web MVC, Data JPA, Security, Validation)
 - JWT assinado com HS256, pelo OAuth2 Resource Server do Spring Security
 - PostgreSQL 16 com migrações do Flyway
+- RustFS para as imagens, acessado pelo AWS SDK (API S3)
 - JUnit, Mockito, MockMvc e H2 nos testes
 
 ## Executar
@@ -19,6 +20,10 @@ A API usa um banco PostgreSQL que já exista, seja instalado, em contêiner ou d
 | `LOJA_DB_SENHA` | senha do banco | |
 | `LOJA_JWT_SEGREDO` | segredo do JWT, com pelo menos 32 caracteres | gere com `openssl rand -hex 32` |
 | `LOJA_CORS_ORIGENS` | endereços do site, separados por vírgula | `http://localhost:4200` |
+| `LOJA_IMAGENS_ENDPOINT` | endereço da API S3 do RustFS | |
+| `LOJA_IMAGENS_BUCKET` | bucket das imagens | |
+| `LOJA_IMAGENS_CHAVE_ACESSO` | chave de acesso do RustFS | |
+| `LOJA_IMAGENS_CHAVE_SECRETA` | chave secreta do RustFS | |
 
 Execute a classe `LojaBackendApplication` ou, no terminal:
 
@@ -39,7 +44,7 @@ O código segue o MVC, com um pacote por camada em `br.com.ananias.loja`:
 | `repository` | acesso ao banco com Spring Data JPA |
 | `model` | entidades e demais tipos do domínio |
 | `dto` | dados de entrada e saída da API, que fazem o papel da View |
-| `config` | segurança, JWT e CORS |
+| `config` | segurança, JWT, CORS e armazenamento de imagens |
 | `exception` | exceções e tratamento de erros |
 
 ## Rotas
@@ -57,13 +62,15 @@ O código segue o MVC, com um pacote por camada em `br.com.ananias.loja`:
 | GET | `/api/estilos` | público |
 | GET | `/api/avaliacoes` | público |
 | GET | `/api/institucional` | público |
-| GET | `/imagens/**` | público |
+| GET | `/imagens/{nome}` | público |
 
 `GET /api/produtos` aceita `busca`, `categoria` (slug), `ordem` (`NOME`, `MENOR_PRECO`, `MAIOR_PRECO`), `pagina` (começa em 0) e `tamanho` (até 100).
 
 `GET /api/secoes/{slug}/produtos` aceita `limite` (de 1 a 20, padrão 4) e só existe para seções do tipo `PRODUTOS`.
 
-`/api/avaliacoes` e `/api/institucional` devolvem dados fixos, definidos em `ConteudoMockService`. As imagens ficam em `src/main/resources/static/imagens`.
+`/api/avaliacoes` e `/api/institucional` devolvem dados fixos, definidos em `ConteudoMockService`.
+
+As imagens ficam na raiz de um bucket privado do RustFS, que precisa existir antes do uso. O banco guarda a URL completa de cada objeto e a API devolve só o nome do arquivo. `GET /imagens/{nome}` busca o arquivo no RustFS e devolve os bytes: responde 404 se ele não existir e 503 se o RustFS não atender.
 
 Nas rotas com token, envie o cabeçalho `Authorization: Bearer <token>`. O token vale 1 hora.
 
@@ -75,4 +82,4 @@ Toda rota nova exige token, a menos que seja liberada em `SegurancaConfig`.
 ./mvnw verify
 ```
 
-Os testes não usam o banco da aplicação. Eles rodam em um banco H2 em memória, no modo de compatibilidade com o PostgreSQL, com as mesmas migrações.
+Os testes não usam o banco da aplicação. Eles rodam em um banco H2 em memória, no modo de compatibilidade com o PostgreSQL, com as mesmas migrações. Também não dependem do RustFS.

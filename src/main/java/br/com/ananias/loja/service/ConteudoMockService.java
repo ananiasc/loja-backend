@@ -37,11 +37,11 @@ public class ConteudoMockService {
                     new Estatistica("2,000+", "High-Quality Products"),
                     new Estatistica("30,000+", "Happy Customers")),
             List.of(
-                    new Marca("Versace", "/imagens/marcas/versace.svg"),
+                    new Marca("Versace", "versace.svg"),
                     new Marca("Zara", null),
                     new Marca("Gucci", null),
-                    new Marca("Prada", "/imagens/marcas/prada.svg"),
-                    new Marca("Calvin Klein", "/imagens/marcas/calvin-klein.svg")));
+                    new Marca("Prada", "prada.svg"),
+                    new Marca("Calvin Klein", "calvin-klein.svg")));
 
     public List<AvaliacaoResponse> listarAvaliacoes() {
         return AVALIACOES;

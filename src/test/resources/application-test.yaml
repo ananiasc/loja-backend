@@ -9,3 +9,8 @@ loja:
     segredo: segredo-usado-somente-nos-testes-automatizados
   cors:
     origens: http://localhost:4200
+  imagens:
+    endpoint: http://localhost:1
+    bucket: bucket-de-teste
+    chave-acesso: acesso-de-teste
+    chave-secreta: secreta-de-teste
