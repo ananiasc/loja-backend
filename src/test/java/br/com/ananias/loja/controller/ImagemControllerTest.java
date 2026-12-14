@@ -2,6 +2,7 @@ package br.com.ananias.loja.controller;
 
 import br.com.ananias.loja.ArmazenamentoFalso;
 import br.com.ananias.loja.TesteDeIntegracao;
+import br.com.ananias.loja.service.ImagemService;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
@@ -28,6 +29,7 @@ class ImagemControllerTest {
 
     private static final String ROTA = "/imagens/{nome}";
     private static final String CACHE = "max-age=86400, public";
+    private static final String POLITICA = "default-src 'none'; style-src 'unsafe-inline'; sandbox";
     private static final ArmazenamentoFalso ARMAZENAMENTO = new ArmazenamentoFalso();
 
     @Autowired
@@ -47,11 +49,15 @@ class ImagemControllerTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"foto.avif, image/avif", "marca.svg, image/svg+xml"})
+    @CsvSource({
+            "foto.avif, image/avif", "foto.webp, image/webp", "foto.png, image/png", "foto.jpg, image/jpeg",
+            "marca.svg, image/svg+xml", "parametro.png, image/png"})
     void devolveAImagemComTipoECache(String nome, String tipo) throws Exception {
         mvc.perform(get(ROTA, nome))
                 .andExpect(status().isOk())
-                .andExpect(content().contentType(tipo))
+                .andExpect(header().string("Content-Type", tipo))
+                .andExpect(header().string("Content-Security-Policy", POLITICA))
+                .andExpect(header().string("X-Content-Type-Options", "nosniff"))
                 .andExpect(content().bytes(ArmazenamentoFalso.CONTEUDO))
                 .andExpect(header().longValue("Content-Length", ArmazenamentoFalso.CONTEUDO.length))
                 .andExpect(header().string("ETag", ArmazenamentoFalso.ETAG))
@@ -86,6 +92,42 @@ class ImagemControllerTest {
                 .andExpect(status().isNotFound())
                 .andExpect(header().string("Cache-Control", containsString("no-store")))
                 .andExpect(jsonPath("$.detail").value("Imagem não encontrada"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "pagina.avif", "gif.avif", "curinga.avif", "tipo-invalido.avif", "sem-tipo.avif"})
+    void recusaTipoNaoPermitido(String nome) throws Exception {
+        mvc.perform(get(ROTA, nome))
+                .andExpect(status().isNotFound())
+                .andExpect(header().string("Cache-Control", containsString("no-store")))
+                .andExpect(jsonPath("$.detail").value("Imagem não encontrada"));
+    }
+
+    @Test
+    void aceitaArquivoNoTamanhoMaximo() throws Exception {
+        mvc.perform(get(ROTA, "no-limite.avif"))
+                .andExpect(status().isOk())
+                .andExpect(header().longValue("Content-Length", ImagemService.TAMANHO_MAXIMO));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"grande-sem-corpo.avif", "grande-sem-tamanho.avif"})
+    void recusaArquivoAcimaDoMaximoSemEsperarOResto(String nome) throws Exception {
+        mvc.perform(get(ROTA, nome))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("Imagem não encontrada"));
+    }
+
+    @Test
+    void mantemAPoliticaPropriaSemDuplicarCabecalhos() throws Exception {
+        mvc.perform(get(ROTA, "foto.avif"))
+                .andExpect(header().stringValues("Content-Security-Policy", POLITICA))
+                .andExpect(header().stringValues("Referrer-Policy", "no-referrer"));
+        mvc.perform(get("/api/estilos"))
+                .andExpect(header().stringValues(
+                        "Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'"))
+                .andExpect(header().stringValues("Referrer-Policy", "no-referrer"));
     }
 
     @Test

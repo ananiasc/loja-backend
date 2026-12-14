@@ -64,7 +64,7 @@ O código segue o MVC, com um pacote por camada em `br.com.ananias.loja`:
 | GET | `/api/institucional` | público |
 | GET | `/imagens/{nome}` | público |
 
-`GET /api/produtos` aceita `busca`, `categoria` (slug), `ordem` (`NOME`, `MENOR_PRECO`, `MAIOR_PRECO`), `pagina` (começa em 0) e `tamanho` (até 100).
+`GET /api/produtos` aceita `busca`, `categoria` (slug), `ordem` (`NOME`, `MENOR_PRECO`, `MAIOR_PRECO`), `pagina` (começa em 0) e `tamanho` (até 100). A `busca` tem até 100 caracteres.
 
 `GET /api/secoes/{slug}/produtos` aceita `limite` (de 1 a 20, padrão 4) e só existe para seções do tipo `PRODUTOS`.
 
@@ -75,6 +75,27 @@ As imagens ficam na raiz de um bucket privado do RustFS, que precisa existir ant
 Nas rotas com token, envie o cabeçalho `Authorization: Bearer <token>`. O token vale 1 hora.
 
 Toda rota nova exige token, a menos que seja liberada em `SegurancaConfig`.
+
+## Limites
+
+As propriedades ficam em `loja.limites`, no `application.yaml`:
+
+| Propriedade | Padrão | Conteúdo |
+| --- | --- | --- |
+| `login-por-email` | 5 | falhas de login por e-mail e IP, dentro da janela |
+| `login-por-ip` | 30 | falhas de login por IP, dentro da janela |
+| `login-janela` | 15m | janela das falhas de login |
+| `cadastro-por-ip` | 10 | cadastros por IP, dentro da janela |
+| `cadastro-janela` | 1h | janela dos cadastros |
+| `maximo-de-entradas` | 10000 | quantidade máxima de chaves em cada contador |
+| `senhas-simultaneas` | 4 | cálculos de senha ao mesmo tempo, somando login e cadastro |
+| `espera-por-vaga` | 800ms | espera máxima por uma vaga de cálculo |
+
+- Acima de um limite de tentativas, a API responde 429. Sem vaga para o cálculo da senha, responde 503. Os dois trazem `Retry-After` em segundos.
+- Os contadores ficam na memória: reiniciar a API zera tudo, e cada instância conta em separado.
+- O IP é o da conexão. Atrás de um proxy, todos os clientes teriam o mesmo IP: antes de usar um, configure `server.forward-headers-strategy` e aceite os cabeçalhos só dele.
+- O corpo das rotas `/api/autenticacao/**` tem até 16 KB. Acima disso, a resposta é 413.
+- Caracteres de controle nos campos de autenticação, em `busca`, em `categoria` e no `slug` da seção recebem 400.
 
 ## Testar
 

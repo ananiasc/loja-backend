@@ -140,6 +140,12 @@ class HomepageControllerTest {
     }
 
     @Test
+    void recusaSlugComCaractereDeControle() throws Exception {
+        mvc.perform(get(PRODUTOS_DA_SECAO, "new\u0001arrivals")).andExpect(status().isBadRequest());
+        mvc.perform(get(PRODUTOS_DA_SECAO, "new\u0000arrivals")).andExpect(status().isBadRequest());
+    }
+
+    @Test
     void buscaSecaoEProdutosEmDuasConsultas() throws Exception {
         Statistics estatisticas = fabrica.unwrap(SessionFactory.class).getStatistics();
         estatisticas.setStatisticsEnabled(true);

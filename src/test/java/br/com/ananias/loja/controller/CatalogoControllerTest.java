@@ -7,6 +7,8 @@ import br.com.ananias.loja.repository.CategoriaRepository;
 import br.com.ananias.loja.repository.ProdutoRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
@@ -101,6 +103,21 @@ class CatalogoControllerTest {
         mvc.perform(get("/api/produtos").param("tamanho", "1000")).andExpect(status().isBadRequest());
         mvc.perform(get("/api/produtos").param("pagina", "-1")).andExpect(status().isBadRequest());
         mvc.perform(get("/api/produtos").param("ordem", "QUALQUER")).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void limitaOTamanhoDaBusca() throws Exception {
+        mvc.perform(get("/api/produtos").param("busca", "a".repeat(100))).andExpect(status().isOk());
+        mvc.perform(get("/api/produtos").param("busca", "a".repeat(101))).andExpect(status().isBadRequest());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"\u0000", "a\u0000b", "\n", "\u001f", "\u007f", "\u0085"})
+    void recusaCaracteresDeControle(String texto) throws Exception {
+        mvc.perform(get("/api/produtos").param("busca", texto))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400));
+        mvc.perform(get("/api/produtos").param("categoria", texto)).andExpect(status().isBadRequest());
     }
 
     @Test

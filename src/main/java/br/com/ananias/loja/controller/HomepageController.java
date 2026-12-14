@@ -5,6 +5,7 @@ import br.com.ananias.loja.dto.EstiloResponse;
 import br.com.ananias.loja.dto.InstitucionalResponse;
 import br.com.ananias.loja.dto.ProdutoResponse;
 import br.com.ananias.loja.dto.SecaoResponse;
+import br.com.ananias.loja.dto.SemCaracteresDeControle;
 import br.com.ananias.loja.service.ConteudoMockService;
 import br.com.ananias.loja.service.HomepageService;
 import jakarta.validation.constraints.Max;
@@ -36,7 +37,7 @@ public class HomepageController {
 
     @GetMapping("/secoes/{slug}/produtos")
     List<ProdutoResponse> listarProdutos(
-            @PathVariable String slug,
+            @PathVariable @SemCaracteresDeControle String slug,
             @RequestParam(defaultValue = "4") @Min(1) @Max(20) int limite) {
         return homepage.listarProdutos(slug, limite);
     }

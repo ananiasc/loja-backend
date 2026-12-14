@@ -1,4 +1,6 @@
 package br.com.ananias.loja.model;
 
-public record Imagem(byte[] conteudo, String tipo, String etag) {
+import org.springframework.http.MediaType;
+
+public record Imagem(byte[] conteudo, MediaType tipo, String etag) {
 }
