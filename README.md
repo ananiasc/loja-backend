@@ -6,19 +6,27 @@ API da loja virtual acessada pelos clientes. Usa:
 - Spring Boot 4.2.0 (Web MVC, Data JPA, Security, Validation)
 - JWT assinado com HS256, pelo OAuth2 Resource Server do Spring Security
 - PostgreSQL 16 com migrações do Flyway
-- JUnit, MockMvc e Testcontainers
+- JUnit, Mockito, MockMvc e H2 nos testes
 
 ## Executar
 
-Com o Docker aberto:
+A API usa um banco PostgreSQL que já exista, seja instalado, em contêiner ou de um serviço externo. Crie um banco vazio e informe as variáveis de ambiente na configuração de execução da IDE ou no terminal. Todas são obrigatórias:
+
+| Variável | Conteúdo | Exemplo |
+| --- | --- | --- |
+| `LOJA_DB_URL` | URL JDBC do PostgreSQL | `jdbc:postgresql://localhost:5432/loja` |
+| `LOJA_DB_USUARIO` | usuário do banco | |
+| `LOJA_DB_SENHA` | senha do banco | |
+| `LOJA_JWT_SEGREDO` | segredo do JWT, com pelo menos 32 caracteres | gere com `openssl rand -hex 32` |
+| `LOJA_CORS_ORIGENS` | endereços do site, separados por vírgula | `http://localhost:4200` |
+
+Execute a classe `LojaBackendApplication` ou, no terminal:
 
 ```bash
 ./mvnw spring-boot:run
 ```
 
-O comando ativa o perfil `dev`, sobe o PostgreSQL do `compose.yaml` na porta 5433, cria as tabelas e carrega um catálogo de exemplo. A API fica em http://localhost:8081.
-
-Para rodar pela IDE, ative o perfil `dev` na configuração de execução.
+Ao iniciar, a API cria as tabelas. Ela fica em http://localhost:8081.
 
 ## Estrutura
 
@@ -53,18 +61,8 @@ Toda rota nova exige token, a menos que seja liberada em `SegurancaConfig`.
 
 ## Testar
 
-Com o Docker aberto:
-
 ```bash
 ./mvnw verify
 ```
 
-## Configuração fora do perfil dev
-
-| Variável | Conteúdo |
-| --- | --- |
-| `SPRING_DATASOURCE_URL` | URL JDBC do PostgreSQL |
-| `SPRING_DATASOURCE_USERNAME` | usuário do banco |
-| `SPRING_DATASOURCE_PASSWORD` | senha do banco |
-| `LOJA_JWT_SEGREDO` | segredo do JWT, com pelo menos 32 caracteres |
-| `LOJA_CORS_ORIGENS` | endereços do site, separados por vírgula |
+Os testes não usam o banco da aplicação. Eles rodam em um banco H2 em memória, no modo de compatibilidade com o PostgreSQL, com as mesmas migrações.

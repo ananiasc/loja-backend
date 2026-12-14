@@ -1,0 +1,11 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:loja;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE
+    username: sa
+    password: ""
+
+loja:
+  jwt:
+    segredo: segredo-usado-somente-nos-testes-automatizados
+  cors:
+    origens: http://localhost:4200

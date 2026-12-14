@@ -1,0 +1,21 @@
+spring:
+  application:
+    name: loja-backend
+  datasource:
+    url: ${LOJA_DB_URL}
+    username: ${LOJA_DB_USUARIO}
+    password: ${LOJA_DB_SENHA}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+
+server:
+  port: 8081
+
+loja:
+  jwt:
+    segredo: ${LOJA_JWT_SEGREDO}
+    validade: 1h
+  cors:
+    origens: ${LOJA_CORS_ORIGENS}
