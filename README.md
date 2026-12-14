@@ -26,7 +26,7 @@ Execute a classe `LojaBackendApplication` ou, no terminal:
 ./mvnw spring-boot:run
 ```
 
-Ao iniciar, a API cria as tabelas. Ela fica em http://localhost:8081.
+Ao iniciar, a API cria as tabelas e carrega os dados iniciais da Homepage. Ela fica em http://localhost:8081.
 
 ## Estrutura
 
@@ -52,8 +52,18 @@ O código segue o MVC, com um pacote por camada em `br.com.ananias.loja`:
 | GET | `/api/categorias` | público |
 | GET | `/api/produtos` | público |
 | GET | `/api/produtos/{id}` | público |
+| GET | `/api/secoes` | público |
+| GET | `/api/secoes/{slug}/produtos` | público |
+| GET | `/api/estilos` | público |
+| GET | `/api/avaliacoes` | público |
+| GET | `/api/institucional` | público |
+| GET | `/imagens/**` | público |
 
 `GET /api/produtos` aceita `busca`, `categoria` (slug), `ordem` (`NOME`, `MENOR_PRECO`, `MAIOR_PRECO`), `pagina` (começa em 0) e `tamanho` (até 100).
+
+`GET /api/secoes/{slug}/produtos` aceita `limite` (de 1 a 20, padrão 4) e só existe para seções do tipo `PRODUTOS`.
+
+`/api/avaliacoes` e `/api/institucional` devolvem dados fixos, definidos em `ConteudoMockService`. As imagens ficam em `src/main/resources/static/imagens`.
 
 Nas rotas com token, envie o cabeçalho `Authorization: Bearer <token>`. O token vale 1 hora.
 

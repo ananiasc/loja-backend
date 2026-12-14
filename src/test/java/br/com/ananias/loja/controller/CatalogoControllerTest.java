@@ -8,16 +8,20 @@ import br.com.ananias.loja.repository.ProdutoRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 
 import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @TesteDeIntegracao
+@Transactional
 class CatalogoControllerTest {
 
     @Autowired
@@ -29,13 +33,17 @@ class CatalogoControllerTest {
     @Autowired
     private CategoriaRepository categorias;
 
+    @Autowired
+    private JdbcTemplate jdbc;
+
     private Produto teclado;
     private Produto inativo;
 
     @BeforeEach
     void prepararCatalogo() {
-        produtos.deleteAll();
-        categorias.deleteAll();
+        jdbc.update("delete from secao_produto");
+        produtos.deleteAllInBatch();
+        categorias.deleteAllInBatch();
 
         Categoria perifericos = categorias.save(new Categoria("Periféricos", "perifericos"));
         Categoria monitores = categorias.save(new Categoria("Monitores", "monitores"));
@@ -100,7 +108,10 @@ class CatalogoControllerTest {
         mvc.perform(get("/api/produtos/{id}", teclado.getId()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.preco").value(349.90))
-                .andExpect(jsonPath("$.categoria.slug").value("perifericos"));
+                .andExpect(jsonPath("$.categoria.slug").value("perifericos"))
+                .andExpect(jsonPath("$.precoOriginal").value(nullValue()))
+                .andExpect(jsonPath("$.percentualDesconto").value(nullValue()))
+                .andExpect(jsonPath("$.nota").value(0.0));
     }
 
     @Test

@@ -25,6 +25,18 @@ import java.util.List;
 @Configuration
 public class SegurancaConfig {
 
+    private static final String[] LEITURA_PUBLICA = {
+            "/api/categorias",
+            "/api/produtos",
+            "/api/produtos/*",
+            "/api/secoes",
+            "/api/secoes/*/produtos",
+            "/api/estilos",
+            "/api/avaliacoes",
+            "/api/institucional",
+            "/imagens/**"
+    };
+
     @Bean
     SecurityFilterChain filtros(HttpSecurity http) {
         return http
@@ -35,8 +47,8 @@ public class SegurancaConfig {
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/autenticacao/cadastro", "/api/autenticacao/login")
                         .permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/categorias", "/api/produtos", "/api/produtos/*")
-                        .permitAll()
+                        .requestMatchers(HttpMethod.GET, LEITURA_PUBLICA).permitAll()
+                        .requestMatchers(HttpMethod.HEAD, LEITURA_PUBLICA).permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(servidor -> servidor.jwt(Customizer.withDefaults()))
                 .build();

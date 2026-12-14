@@ -9,6 +9,9 @@ public record ProdutoResponse(
         String nome,
         String descricao,
         BigDecimal preco,
+        BigDecimal precoOriginal,
+        Integer percentualDesconto,
+        BigDecimal nota,
         boolean disponivel,
         String imagemUrl,
         CategoriaResponse categoria) {
@@ -19,6 +22,9 @@ public record ProdutoResponse(
                 produto.getNome(),
                 produto.getDescricao(),
                 produto.getPreco(),
+                produto.getPrecoOriginal(),
+                produto.getPercentualDesconto(),
+                produto.getNota(),
                 produto.getEstoque() > 0,
                 produto.getImagemUrl(),
                 CategoriaResponse.de(produto.getCategoria()));
