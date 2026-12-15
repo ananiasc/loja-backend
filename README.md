@@ -31,7 +31,9 @@ Execute a classe `LojaBackendApplication` ou, no terminal:
 ./mvnw spring-boot:run
 ```
 
-Ao iniciar, a API cria as tabelas e carrega os dados iniciais da Homepage. Ela fica em http://localhost:8081.
+Ao iniciar, a API cria as tabelas e fica em http://localhost:8081.
+
+As migrações do Flyway criam só a estrutura. Os dados da loja (categorias, produtos, seções da Homepage e estilos) vêm do script de carga `../banco/carga-inicial.sql`, que fica fora deste repositório, na raiz do time. Assim cada ambiente recebe os produtos que quiser. Para carregar, suba a API uma vez e siga o `../banco/LEIAME.md`. Com o banco vazio, a API responde normalmente, com listas vazias.
 
 ## Estrutura
 
@@ -103,4 +105,4 @@ As propriedades ficam em `loja.limites`, no `application.yaml`:
 ./mvnw verify
 ```
 
-Os testes não usam o banco da aplicação. Eles rodam em um banco H2 em memória, no modo de compatibilidade com o PostgreSQL, com as mesmas migrações. Também não dependem do RustFS.
+Os testes não usam o banco da aplicação. Eles rodam em um banco H2 em memória, no modo de compatibilidade com o PostgreSQL, com as mesmas migrações, e começam com o banco vazio. Os testes que precisam do catálogo carregam `src/test/resources/dados/loja.sql`. Também não dependem do RustFS.

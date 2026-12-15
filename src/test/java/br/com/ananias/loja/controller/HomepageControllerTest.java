@@ -10,6 +10,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,6 +29,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @TesteDeIntegracao
 @Transactional
+@Sql("/dados/loja.sql")
 class HomepageControllerTest {
 
     private static final String PRODUTOS_DA_SECAO = "/api/secoes/{slug}/produtos";
@@ -223,10 +225,17 @@ class HomepageControllerTest {
 
     @ParameterizedTest
     @ValueSource(strings = {
-            "/api/categorias", "/api/produtos", "/api/produtos/1", "/api/secoes", "/api/secoes/new-arrivals/produtos",
+            "/api/categorias", "/api/produtos", "/api/secoes", "/api/secoes/new-arrivals/produtos",
             "/api/estilos", "/api/avaliacoes", "/api/institucional"})
     void liberaHeadNasRotasPublicas(String caminho) throws Exception {
         mvc.perform(head(caminho)).andExpect(status().isOk());
+    }
+
+    @Test
+    void liberaHeadNoProduto() throws Exception {
+        Long id = jdbc.queryForObject("select min(id) from produto", Long.class);
+
+        mvc.perform(head("/api/produtos/{id}", id)).andExpect(status().isOk());
     }
 
     @Test

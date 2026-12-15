@@ -9,10 +9,6 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate
-  flyway:
-    placeholders:
-      imagens-endpoint: ${loja.imagens.endpoint}
-      imagens-bucket: ${loja.imagens.bucket}
 
 server:
   port: 8081
