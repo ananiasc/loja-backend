@@ -1,73 +1,82 @@
 package br.com.ananias.loja.controller;
 
-import br.com.ananias.loja.support.PostgresDeTeste;
+import br.com.ananias.loja.PedidoSemTamanhoInformado;
+import br.com.ananias.loja.TesteDeController;
+import br.com.ananias.loja.service.AutenticacaoService;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.context.annotation.Import;
-import org.springframework.test.context.ActiveProfiles;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.AbstractMockHttpServletRequestBuilder;
 
-import java.io.ByteArrayInputStream;
-import java.io.IOException;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpRequest.BodyPublisher;
-import java.net.http.HttpRequest.BodyPublishers;
-import java.net.http.HttpResponse;
-import java.net.http.HttpResponse.BodyHandlers;
+import static org.hamcrest.Matchers.containsString;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import static org.assertj.core.api.Assertions.assertThat;
-
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@ActiveProfiles("test")
-@Import(PostgresDeTeste.class)
+@WebMvcTest(AutenticacaoController.class)
+@TesteDeController
 class TamanhoDoCorpoTest {
 
+    private static final String LOGIN = "/api/autenticacao/login";
     private static final int TAMANHO_MAXIMO = 16 * 1024;
     private static final String JSON = "application/json";
 
-    @LocalServerPort
-    private int porta;
+    @Autowired
+    private MockMvc mvc;
+
+    @MockitoBean
+    private AutenticacaoService autenticacao;
+
+    @BeforeEach
+    void recusarCredenciais() {
+        given(autenticacao.entrar(any(), any(), any())).willThrow(new BadCredentialsException("inválida"));
+    }
 
     @ParameterizedTest
     @ValueSource(booleans = {true, false})
     void aceitaCorpoNoLimiteERecusaAcimaDele(boolean comTamanhoInformado) throws Exception {
-        assertThat(enviar(corpo(TAMANHO_MAXIMO), comTamanhoInformado, JSON).statusCode()).isEqualTo(401);
+        enviar(pedido(comTamanhoInformado).content(corpo(TAMANHO_MAXIMO)).contentType(JSON))
+                .andExpect(status().isUnauthorized());
 
-        HttpResponse<String> recusada = enviar(corpo(TAMANHO_MAXIMO + 1), comTamanhoInformado, JSON);
-
-        assertThat(recusada.statusCode()).isEqualTo(413);
-        assertThat(recusada.body()).contains("O corpo da requisição é grande demais");
-        assertThat(recusada.headers().firstValue("Content-Type")).hasValue("application/problem+json");
-        assertThat(recusada.headers().firstValue("Access-Control-Allow-Origin")).hasValue("http://localhost:4200");
+        enviar(pedido(comTamanhoInformado).content(corpo(TAMANHO_MAXIMO + 1)).contentType(JSON))
+                .andExpect(status().isContentTooLarge())
+                .andExpect(content().string(containsString("O corpo da requisição é grande demais")))
+                .andExpect(header().string("Content-Type", "application/problem+json"))
+                .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:4200"));
     }
 
     @Test
     void recusaOutrosFormatosSemErroInterno() throws Exception {
         byte[] partes = "--x\r\nContent-Disposition: form-data; name=\"email\"\r\n\r\na\r\n--x--\r\n".getBytes();
 
-        assertThat(enviar(partes, true, "multipart/form-data; boundary=x").statusCode()).isEqualTo(415);
-        assertThat(enviar("email=a&senha=b".getBytes(), true, "application/x-www-form-urlencoded").statusCode())
-                .isEqualTo(415);
+        enviar(post(LOGIN).content(partes).contentType("multipart/form-data; boundary=x"))
+                .andExpect(status().isUnsupportedMediaType());
+        enviar(post(LOGIN).content("email=a&senha=b").contentType("application/x-www-form-urlencoded"))
+                .andExpect(status().isUnsupportedMediaType());
+
+        verifyNoInteractions(autenticacao);
     }
 
-    private HttpResponse<String> enviar(byte[] corpo, boolean comTamanhoInformado, String tipo)
-            throws IOException, InterruptedException {
-        BodyPublisher conteudo = comTamanhoInformado
-                ? BodyPublishers.ofByteArray(corpo)
-                : BodyPublishers.ofInputStream(() -> new ByteArrayInputStream(corpo));
-        HttpRequest pedido = HttpRequest.newBuilder(
-                        URI.create("http://localhost:" + porta + "/api/autenticacao/login"))
-                .header("Content-Type", tipo)
-                .header("Origin", "http://localhost:4200")
-                .POST(conteudo)
-                .build();
-        try (HttpClient cliente = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build()) {
-            return cliente.send(pedido, BodyHandlers.ofString());
+    private ResultActions enviar(AbstractMockHttpServletRequestBuilder<?> pedido) throws Exception {
+        return mvc.perform(pedido.header("Origin", "http://localhost:4200"));
+    }
+
+    private static AbstractMockHttpServletRequestBuilder<?> pedido(boolean comTamanhoInformado) {
+        if (comTamanhoInformado) {
+            return post(LOGIN);
         }
+        return new PedidoSemTamanhoInformado(LOGIN);
     }
 
     private static byte[] corpo(int tamanho) {

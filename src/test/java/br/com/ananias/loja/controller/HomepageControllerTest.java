@@ -1,35 +1,41 @@
 package br.com.ananias.loja.controller;
 
-import br.com.ananias.loja.TesteDeIntegracao;
-import jakarta.persistence.EntityManagerFactory;
-import org.hibernate.SessionFactory;
-import org.hibernate.stat.Statistics;
+import br.com.ananias.loja.ProdutoDeTeste;
+import br.com.ananias.loja.TesteDeController;
+import br.com.ananias.loja.dto.EstiloResponse;
+import br.com.ananias.loja.dto.SecaoResponse;
+import br.com.ananias.loja.exception.RecursoNaoEncontradoException;
+import br.com.ananias.loja.model.TipoSecao;
+import br.com.ananias.loja.service.ConteudoMockService;
+import br.com.ananias.loja.service.HomepageService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.context.jdbc.Sql;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.transaction.annotation.Transactional;
 
-import static org.assertj.core.api.Assertions.assertThat;
+import java.util.List;
+
 import static org.hamcrest.Matchers.contains;
-import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.everyItem;
 import static org.hamcrest.Matchers.is;
-import static org.hamcrest.Matchers.not;
-import static org.hamcrest.Matchers.startsWith;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.head;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@TesteDeIntegracao
-@Transactional
-@Sql("/dados/loja.sql")
+@WebMvcTest(HomepageController.class)
+@TesteDeController
 class HomepageControllerTest {
 
     private static final String PRODUTOS_DA_SECAO = "/api/secoes/{slug}/produtos";
@@ -37,14 +43,20 @@ class HomepageControllerTest {
     @Autowired
     private MockMvc mvc;
 
-    @Autowired
-    private JdbcTemplate jdbc;
+    @MockitoBean
+    private HomepageService homepage;
 
-    @Autowired
-    private EntityManagerFactory fabrica;
+    @MockitoBean
+    private ConteudoMockService conteudo;
 
     @Test
-    void listaSecoesNaOrdemDeExibicao() throws Exception {
+    void listaSecoesNaOrdemDoServico() throws Exception {
+        given(homepage.listarSecoes()).willReturn(List.of(
+                new SecaoResponse("new-arrivals", "Novidades", TipoSecao.PRODUTOS),
+                new SecaoResponse("top-selling", "Mais vendidos", TipoSecao.PRODUTOS),
+                new SecaoResponse("dress-style", "Encontre seu estilo", TipoSecao.ESTILOS),
+                new SecaoResponse("happy-customers", "Clientes satisfeitos", TipoSecao.AVALIACOES)));
+
         mvc.perform(get("/api/secoes"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[*].slug",
@@ -55,73 +67,46 @@ class HomepageControllerTest {
     }
 
     @Test
-    void respeitaAOrdemGravadaEOcultaSecaoInativa() throws Exception {
-        jdbc.update("update secao set ordem = 0 where slug = 'happy-customers'");
-        jdbc.update("update secao set ativa = false where slug = 'top-selling'");
+    void devolveListasVaziasDaHomepage() throws Exception {
+        given(homepage.listarSecoes()).willReturn(List.of());
+        given(homepage.listarEstilos()).willReturn(List.of());
 
-        mvc.perform(get("/api/secoes"))
-                .andExpect(jsonPath("$[*].slug", contains("happy-customers", "new-arrivals", "dress-style")));
+        mvc.perform(get("/api/secoes")).andExpect(status().isOk()).andExpect(jsonPath("$", empty()));
+        mvc.perform(get("/api/estilos")).andExpect(status().isOk()).andExpect(jsonPath("$", empty()));
     }
 
     @Test
-    void listaProdutosDaSecaoComDescontoCalculado() throws Exception {
+    void listaProdutosDaSecaoComLimitePadraoEDesconto() throws Exception {
+        given(homepage.listarProdutos("new-arrivals", 4)).willReturn(List.of(
+                new ProdutoDeTeste("Camiseta com detalhes em faixa", "120.00").nota("4.5").resposta(),
+                new ProdutoDeTeste("Calça jeans skinny", "240.00")
+                        .precoOriginal("260.00")
+                        .nota("3.5")
+                        .imagemUrl("http://localhost:1/bucket-de-teste/skinny-fit-jeans.avif")
+                        .categoria("Calças jeans", "jeans")
+                        .resposta()));
+
         mvc.perform(get(PRODUTOS_DA_SECAO, "new-arrivals"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[*].nome", contains(
-                        "Camiseta com detalhes em faixa", "Calça jeans skinny", "Camisa xadrez", "Camiseta com mangas listradas")))
-                .andExpect(jsonPath("$[*].percentualDesconto", contains(null, 8, null, 19)))
-                .andExpect(jsonPath("$[*].nota", contains(4.5, 3.5, 4.5, 4.5)))
+                .andExpect(jsonPath("$[*].nome", contains("Camiseta com detalhes em faixa", "Calça jeans skinny")))
+                .andExpect(jsonPath("$[*].percentualDesconto", contains(null, 8)))
+                .andExpect(jsonPath("$[*].nota", contains(4.5, 3.5)))
                 .andExpect(jsonPath("$[1].preco").value(240.00))
                 .andExpect(jsonPath("$[1].precoOriginal").value(260.00))
                 .andExpect(jsonPath("$[1].disponivel").value(true))
                 .andExpect(jsonPath("$[1].imagem").value("skinny-fit-jeans.avif"))
                 .andExpect(jsonPath("$[1].categoria.slug").value("jeans"));
-        mvc.perform(get(PRODUTOS_DA_SECAO, "top-selling"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$[*].nome", contains(
-                        "Camisa com listras verticais", "Camiseta estampada Courage",
-                        "Bermuda jeans de caimento solto", "Calça jeans skinny desbotada")))
-                .andExpect(jsonPath("$[*].percentualDesconto", contains(9, null, null, null)));
-    }
-
-    @Test
-    void respeitaAOrdemDosProdutosNaSecao() throws Exception {
-        jdbc.update("""
-                update secao_produto set ordem = 0
-                where secao_id = (select id from secao where slug = 'new-arrivals')
-                  and produto_id = (select id from produto where nome = 'Camisa xadrez')
-                """);
-
-        mvc.perform(get(PRODUTOS_DA_SECAO, "new-arrivals").param("limite", "2"))
-                .andExpect(jsonPath("$[*].nome", contains("Camisa xadrez", "Camiseta com detalhes em faixa")));
-    }
-
-    @Test
-    void ocultaProdutoInativoDaSecao() throws Exception {
-        jdbc.update("update produto set ativo = false where nome = 'Calça jeans skinny'");
-
-        mvc.perform(get(PRODUTOS_DA_SECAO, "new-arrivals"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$[*].nome", contains(
-                        "Camiseta com detalhes em faixa", "Camisa xadrez", "Camiseta com mangas listradas")));
     }
 
     @ParameterizedTest
-    @CsvSource({"1, 1", "4, 4", "20, 5"})
-    void aceitaLimiteDentroDaFaixa(String limite, int quantidade) throws Exception {
-        incluirQuintoProduto();
+    @ValueSource(ints = {1, 4, 20})
+    void aceitaLimiteDentroDaFaixa(int limite) throws Exception {
+        given(homepage.listarProdutos("new-arrivals", limite)).willReturn(List.of());
 
-        mvc.perform(get(PRODUTOS_DA_SECAO, "new-arrivals").param("limite", limite))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(quantidade));
-    }
+        mvc.perform(get(PRODUTOS_DA_SECAO, "new-arrivals").param("limite", String.valueOf(limite)))
+                .andExpect(status().isOk());
 
-    @Test
-    void usaQuatroComoLimitePadrao() throws Exception {
-        incluirQuintoProduto();
-
-        mvc.perform(get(PRODUTOS_DA_SECAO, "new-arrivals"))
-                .andExpect(jsonPath("$.length()").value(4));
+        verify(homepage).listarProdutos("new-arrivals", limite);
     }
 
     @ParameterizedTest
@@ -130,14 +115,16 @@ class HomepageControllerTest {
         mvc.perform(get(PRODUTOS_DA_SECAO, "new-arrivals").param("limite", limite))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400));
+
+        verifyNoInteractions(homepage);
     }
 
-    @ParameterizedTest
-    @ValueSource(strings = {"inexistente", "top-selling", "dress-style", "happy-customers"})
-    void naoEncontraSecaoInexistenteInativaOuDeOutroTipo(String slug) throws Exception {
-        jdbc.update("update secao set ativa = false where slug = 'top-selling'");
+    @Test
+    void naoEncontraSecaoInexistenteInativaOuDeOutroTipo() throws Exception {
+        given(homepage.listarProdutos(anyString(), anyInt()))
+                .willThrow(new RecursoNaoEncontradoException("Seção não encontrada"));
 
-        mvc.perform(get(PRODUTOS_DA_SECAO, slug))
+        mvc.perform(get(PRODUTOS_DA_SECAO, "dress-style"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.detail").value("Seção não encontrada"));
     }
@@ -146,42 +133,18 @@ class HomepageControllerTest {
     void recusaSlugComCaractereDeControle() throws Exception {
         mvc.perform(get(PRODUTOS_DA_SECAO, "new\u0001arrivals")).andExpect(status().isBadRequest());
         mvc.perform(get(PRODUTOS_DA_SECAO, "new\u0000arrivals")).andExpect(status().isBadRequest());
+
+        verifyNoInteractions(homepage);
     }
 
     @Test
-    void buscaSecaoEProdutosEmDuasConsultas() throws Exception {
-        Statistics estatisticas = fabrica.unwrap(SessionFactory.class).getStatistics();
-        estatisticas.setStatisticsEnabled(true);
-        try {
-            estatisticas.clear();
-            mvc.perform(get(PRODUTOS_DA_SECAO, "new-arrivals")).andExpect(status().isOk());
-            assertThat(estatisticas.getPrepareStatementCount()).isEqualTo(2);
-        } finally {
-            estatisticas.setStatisticsEnabled(false);
-        }
-    }
+    void listaEstilosNaOrdemDoServico() throws Exception {
+        given(homepage.listarEstilos()).willReturn(List.of(
+                new EstiloResponse("Casual", "casual", "casual.avif"),
+                new EstiloResponse("Social", "formal", "formal.avif"),
+                new EstiloResponse("Festa", "party", "party.avif"),
+                new EstiloResponse("Academia", "gym", "gym.avif")));
 
-    @Test
-    void incluiOsCamposNovosNasRotasExistentes() throws Exception {
-        mvc.perform(get("/api/produtos").param("busca", "listras verticais"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.content[0].precoOriginal").value(232.00))
-                .andExpect(jsonPath("$.content[0].percentualDesconto").value(9))
-                .andExpect(jsonPath("$.content[0].nota").value(5.0))
-                .andExpect(jsonPath("$.content[0].imagem").value("vertical-striped-shirt.avif"))
-                .andExpect(jsonPath("$.content[0].imagemUrl").doesNotExist());
-    }
-
-    @Test
-    void listaCategoriasEmPortugues() throws Exception {
-        mvc.perform(get("/api/categorias"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$[*].nome", contains("Bermudas", "Calças jeans", "Camisas", "Camisetas")))
-                .andExpect(jsonPath("$[*].slug", contains("shorts", "jeans", "shirts", "t-shirts")));
-    }
-
-    @Test
-    void listaEstilosNaOrdemDeExibicao() throws Exception {
         mvc.perform(get("/api/estilos"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[*].nome", contains("Casual", "Social", "Festa", "Academia")))
@@ -191,28 +154,25 @@ class HomepageControllerTest {
 
     @Test
     void listaAvaliacoes() throws Exception {
+        given(conteudo.listarAvaliacoes()).willReturn(new ConteudoMockService().listarAvaliacoes());
+
         mvc.perform(get("/api/avaliacoes"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[*].autor", contains("Sarah M.", "Alex K.", "James L.", "Mooen")))
                 .andExpect(jsonPath("$[*].nota", everyItem(is(5.0))))
-                .andExpect(jsonPath("$[*].verificado", everyItem(is(true))))
-                .andExpect(jsonPath("$[*].texto", everyItem(not(containsString("\"")))))
-                .andExpect(jsonPath("$[*].texto", everyItem(not(containsString("”")))))
-                .andExpect(jsonPath("$[0].texto", startsWith("Fiquei impressionada com a qualidade")))
-                .andExpect(jsonPath("$[*].texto", everyItem(containsString("Shop.co"))));
+                .andExpect(jsonPath("$[*].verificado", everyItem(is(true))));
     }
 
     @Test
     void mostraEstatisticasEMarcas() throws Exception {
+        given(conteudo.buscarInstitucional()).willReturn(new ConteudoMockService().buscarInstitucional());
+
         mvc.perform(get("/api/institucional"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.estatisticas[*].valor", contains("200+", "2.000+", "30.000+")))
-                .andExpect(jsonPath("$.estatisticas[*].rotulo", contains(
-                        "Marcas internacionais", "Produtos de alta qualidade", "Clientes satisfeitos")))
                 .andExpect(jsonPath("$.marcas[*].nome", contains("Versace", "Zara", "Gucci", "Prada", "Calvin Klein")))
                 .andExpect(jsonPath("$.marcas[*].logo", contains(
-                        "versace.svg", null, null,
-                        "prada.svg", "calvin-klein.svg")));
+                        "versace.svg", null, null, "prada.svg", "calvin-klein.svg")));
     }
 
     @Test
@@ -225,17 +185,12 @@ class HomepageControllerTest {
 
     @ParameterizedTest
     @ValueSource(strings = {
-            "/api/categorias", "/api/produtos", "/api/secoes", "/api/secoes/new-arrivals/produtos",
-            "/api/estilos", "/api/avaliacoes", "/api/institucional"})
+            "/api/secoes", "/api/secoes/new-arrivals/produtos", "/api/estilos", "/api/avaliacoes", "/api/institucional"})
     void liberaHeadNasRotasPublicas(String caminho) throws Exception {
+        given(homepage.listarProdutos("new-arrivals", 4)).willReturn(List.of());
+        given(conteudo.buscarInstitucional()).willReturn(new ConteudoMockService().buscarInstitucional());
+
         mvc.perform(head(caminho)).andExpect(status().isOk());
-    }
-
-    @Test
-    void liberaHeadNoProduto() throws Exception {
-        Long id = jdbc.queryForObject("select min(id) from produto", Long.class);
-
-        mvc.perform(head("/api/produtos/{id}", id)).andExpect(status().isOk());
     }
 
     @Test
@@ -243,11 +198,14 @@ class HomepageControllerTest {
         mvc.perform(head("/api/clientes/eu")).andExpect(status().isUnauthorized());
     }
 
-    private void incluirQuintoProduto() {
-        jdbc.update("""
-                insert into secao_produto (secao_id, produto_id, ordem)
-                values ((select id from secao where slug = 'new-arrivals'),
-                        (select id from produto where nome = 'Calça jeans skinny desbotada'), 5)
-                """);
+    @Test
+    void usaOsCabecalhosDeSegurancaDaApi() throws Exception {
+        given(homepage.listarEstilos()).willReturn(List.of());
+
+        mvc.perform(get("/api/estilos"))
+                .andExpect(header().stringValues(
+                        "Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'"))
+                .andExpect(header().stringValues("Referrer-Policy", "no-referrer"))
+                .andExpect(header().string("X-Content-Type-Options", "nosniff"));
     }
 }

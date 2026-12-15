@@ -5,9 +5,9 @@ API da loja virtual acessada pelos clientes. Usa:
 - Java 21
 - Spring Boot 4.2.0 (Web MVC, Data JPA, Security, Validation)
 - JWT assinado com HS256, pelo OAuth2 Resource Server do Spring Security
-- PostgreSQL 16 com migrações do Flyway
+- PostgreSQL 16, com a estrutura criada pelas migrações do `loja-backoffice`
 - RustFS para as imagens, acessado pelo AWS SDK (API S3)
-- JUnit, Mockito, MockMvc e PostgreSQL com Testcontainers nos testes
+- JUnit, Mockito e MockMvc nos testes
 
 ## Executar
 
@@ -31,9 +31,11 @@ Execute a classe `LojaBackendApplication` ou, no terminal:
 ./mvnw spring-boot:run
 ```
 
-Ao iniciar, a API cria as tabelas e fica em http://localhost:8081.
+Com as migrações do backoffice já aplicadas no banco, a API fica em http://localhost:8081.
 
-As migrações do Flyway criam só a estrutura. Os dados da loja (categorias, produtos, seções da Homepage e estilos) vêm do script de carga `../banco/carga-inicial.sql`, que fica fora deste repositório, na raiz do time. Assim cada ambiente recebe os produtos que quiser. Para carregar, suba a API uma vez e siga o `../banco/LEIAME.md`. Com o banco vazio, a API responde normalmente, com listas vazias.
+Este projeto não cria nem altera a estrutura do banco: não tem Flyway nem migrações. Quem cria as tabelas é o `loja-backoffice`, dono de todas as migrações. Antes de subir a API, o backoffice precisa ter rodado as migrações no banco. A API sobe com `ddl-auto: validate` e falha na subida se a estrutura não bater com as entidades.
+
+As migrações criam só a estrutura. Os dados da loja (categorias, produtos, seções da Homepage e estilos) vêm do script de carga `../banco/carga-inicial.sql`, que fica fora deste repositório, na raiz do time. Assim cada ambiente recebe os produtos que quiser. Para carregar, rode as migrações pelo backoffice e siga o `../banco/LEIAME.md`. Com o banco vazio, a API responde normalmente, com listas vazias.
 
 ## Estrutura
 
@@ -105,4 +107,4 @@ As propriedades ficam em `loja.limites`, no `application.yaml`:
 ./mvnw verify
 ```
 
-Os testes precisam do Docker ligado. Eles não usam o banco da aplicação: sobem um PostgreSQL 16 em container (`postgres:16.11-alpine`, a mesma versão do banco local) pelo Testcontainers, um só por execução da suíte, aplicam as migrações do Flyway e começam com o banco vazio. Os testes que precisam do catálogo carregam `src/test/resources/dados/loja.sql`. Também não dependem do RustFS.
+Os testes não usam banco de dados nem Docker e não dependem do RustFS nem de outro projeto. Os controllers são testados com `@WebMvcTest`, com a segurança e o JWT reais e os services trocados por mocks (`@MockitoBean`): conferem status, JSON, mensagens de erro, limites, cabeçalhos e regras de acesso. Os services são testados com os repositories e o cliente do armazenamento de imagens mockados.

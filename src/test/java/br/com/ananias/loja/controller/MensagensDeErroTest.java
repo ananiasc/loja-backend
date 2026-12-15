@@ -1,9 +1,14 @@
 package br.com.ananias.loja.controller;
 
-import br.com.ananias.loja.TesteDeIntegracao;
+import br.com.ananias.loja.TesteDeController;
+import br.com.ananias.loja.exception.RecursoNaoEncontradoException;
+import br.com.ananias.loja.service.AutenticacaoService;
+import br.com.ananias.loja.service.CatalogoService;
 import br.com.ananias.loja.service.ConteudoMockService;
+import br.com.ananias.loja.service.HomepageService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -14,7 +19,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@TesteDeIntegracao
+@WebMvcTest({CatalogoController.class, HomepageController.class, AutenticacaoController.class})
+@TesteDeController
 class MensagensDeErroTest {
 
     private static final String LOGIN = "/api/autenticacao/login";
@@ -23,7 +29,16 @@ class MensagensDeErroTest {
     private MockMvc mvc;
 
     @MockitoBean
+    private CatalogoService catalogo;
+
+    @MockitoBean
+    private HomepageService homepage;
+
+    @MockitoBean
     private ConteudoMockService conteudo;
+
+    @MockitoBean
+    private AutenticacaoService autenticacao;
 
     @Test
     void traduzValorDeTipoErrado() throws Exception {
@@ -71,6 +86,8 @@ class MensagensDeErroTest {
 
     @Test
     void daTituloEmPortuguesAosErrosDaLoja() throws Exception {
+        given(catalogo.buscar(999999L)).willThrow(new RecursoNaoEncontradoException("Produto não encontrado"));
+
         mvc.perform(get("/api/produtos/999999"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.title").value("Não encontrado"))
