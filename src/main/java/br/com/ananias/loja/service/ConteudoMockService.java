@@ -16,26 +16,26 @@ public class ConteudoMockService {
 
     private static final List<AvaliacaoResponse> AVALIACOES = List.of(
             new AvaliacaoResponse(1L, "Sarah M.", NOTA_MAXIMA, true,
-                    "I'm blown away by the quality and style of the clothes I received from Shop.co. "
-                            + "From casual wear to elegant dresses, every piece I've bought has exceeded my expectations."),
+                    "Fiquei impressionada com a qualidade e o estilo das roupas que recebi da Shop.co. "
+                            + "Das peças casuais aos vestidos elegantes, tudo o que comprei superou as minhas expectativas."),
             new AvaliacaoResponse(2L, "Alex K.", NOTA_MAXIMA, true,
-                    "Finding clothes that align with my personal style used to be a challenge until I discovered Shop.co. "
-                            + "The range of options they offer is truly remarkable, "
-                            + "catering to a variety of tastes and occasions."),
+                    "Encontrar roupas que combinam com o meu estilo era um desafio até eu conhecer a Shop.co. "
+                            + "A variedade de opções é impressionante "
+                            + "e atende a todos os gostos e ocasiões."),
             new AvaliacaoResponse(3L, "James L.", NOTA_MAXIMA, true,
-                    "As someone who's always on the lookout for unique fashion pieces, "
-                            + "I'm thrilled to have stumbled upon Shop.co. The selection of clothes is not only diverse "
-                            + "but also on-point with the latest trends."),
+                    "Sempre procuro peças diferentes e fiquei muito feliz por ter encontrado a Shop.co. "
+                            + "A seleção de roupas, além de variada, "
+                            + "está sempre alinhada com as últimas tendências."),
             new AvaliacaoResponse(4L, "Mooen", NOTA_MAXIMA, true,
-                    "As someone who's always on the lookout for unique fashion pieces, "
-                            + "I'm thrilled to have stumbled upon Shop.co. The selection of clothes is not only diverse "
-                            + "but also on-point with the latest trends."));
+                    "Sempre procuro peças diferentes e fiquei muito feliz por ter encontrado a Shop.co. "
+                            + "A seleção de roupas, além de variada, "
+                            + "está sempre alinhada com as últimas tendências."));
 
     private static final InstitucionalResponse INSTITUCIONAL = new InstitucionalResponse(
             List.of(
-                    new Estatistica("200+", "International Brands"),
-                    new Estatistica("2,000+", "High-Quality Products"),
-                    new Estatistica("30,000+", "Happy Customers")),
+                    new Estatistica("200+", "Marcas internacionais"),
+                    new Estatistica("2.000+", "Produtos de alta qualidade"),
+                    new Estatistica("30.000+", "Clientes satisfeitos")),
             List.of(
                     new Marca("Versace", "versace.svg"),
                     new Marca("Zara", null),

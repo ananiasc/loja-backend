@@ -19,6 +19,7 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.everyItem;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.head;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -47,7 +48,7 @@ class HomepageControllerTest {
                 .andExpect(jsonPath("$[*].slug",
                         contains("new-arrivals", "top-selling", "dress-style", "happy-customers")))
                 .andExpect(jsonPath("$[*].titulo",
-                        contains("New Arrivals", "Top Selling", "Browse by dress style", "Our happy customers")))
+                        contains("Novidades", "Mais vendidos", "Encontre seu estilo", "Clientes satisfeitos")))
                 .andExpect(jsonPath("$[*].tipo", contains("PRODUTOS", "PRODUTOS", "ESTILOS", "AVALIACOES")));
     }
 
@@ -65,7 +66,7 @@ class HomepageControllerTest {
         mvc.perform(get(PRODUTOS_DA_SECAO, "new-arrivals"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[*].nome", contains(
-                        "T-shirt with Tape Details", "Skinny Fit Jeans", "Checkered Shirt", "Sleeve Striped T-shirt")))
+                        "Camiseta com detalhes em faixa", "Calça jeans skinny", "Camisa xadrez", "Camiseta com mangas listradas")))
                 .andExpect(jsonPath("$[*].percentualDesconto", contains(null, 8, null, 19)))
                 .andExpect(jsonPath("$[*].nota", contains(4.5, 3.5, 4.5, 4.5)))
                 .andExpect(jsonPath("$[1].preco").value(240.00))
@@ -76,8 +77,8 @@ class HomepageControllerTest {
         mvc.perform(get(PRODUTOS_DA_SECAO, "top-selling"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[*].nome", contains(
-                        "Vertical Striped Shirt", "Courage Graphic T-shirt",
-                        "Loose Fit Bermuda Shorts", "Faded Skinny Jeans")))
+                        "Camisa com listras verticais", "Camiseta estampada Courage",
+                        "Bermuda jeans de caimento solto", "Calça jeans skinny desbotada")))
                 .andExpect(jsonPath("$[*].percentualDesconto", contains(9, null, null, null)));
     }
 
@@ -86,21 +87,21 @@ class HomepageControllerTest {
         jdbc.update("""
                 update secao_produto set ordem = 0
                 where secao_id = (select id from secao where slug = 'new-arrivals')
-                  and produto_id = (select id from produto where nome = 'Checkered Shirt')
+                  and produto_id = (select id from produto where nome = 'Camisa xadrez')
                 """);
 
         mvc.perform(get(PRODUTOS_DA_SECAO, "new-arrivals").param("limite", "2"))
-                .andExpect(jsonPath("$[*].nome", contains("Checkered Shirt", "T-shirt with Tape Details")));
+                .andExpect(jsonPath("$[*].nome", contains("Camisa xadrez", "Camiseta com detalhes em faixa")));
     }
 
     @Test
     void ocultaProdutoInativoDaSecao() throws Exception {
-        jdbc.update("update produto set ativo = false where nome = 'Skinny Fit Jeans'");
+        jdbc.update("update produto set ativo = false where nome = 'Calça jeans skinny'");
 
         mvc.perform(get(PRODUTOS_DA_SECAO, "new-arrivals"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[*].nome", contains(
-                        "T-shirt with Tape Details", "Checkered Shirt", "Sleeve Striped T-shirt")));
+                        "Camiseta com detalhes em faixa", "Camisa xadrez", "Camiseta com mangas listradas")));
     }
 
     @ParameterizedTest
@@ -160,7 +161,7 @@ class HomepageControllerTest {
 
     @Test
     void incluiOsCamposNovosNasRotasExistentes() throws Exception {
-        mvc.perform(get("/api/produtos").param("busca", "Vertical Striped"))
+        mvc.perform(get("/api/produtos").param("busca", "listras verticais"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].precoOriginal").value(232.00))
                 .andExpect(jsonPath("$.content[0].percentualDesconto").value(9))
@@ -170,10 +171,18 @@ class HomepageControllerTest {
     }
 
     @Test
+    void listaCategoriasEmPortugues() throws Exception {
+        mvc.perform(get("/api/categorias"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].nome", contains("Bermudas", "Calças jeans", "Camisas", "Camisetas")))
+                .andExpect(jsonPath("$[*].slug", contains("shorts", "jeans", "shirts", "t-shirts")));
+    }
+
+    @Test
     void listaEstilosNaOrdemDeExibicao() throws Exception {
         mvc.perform(get("/api/estilos"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[*].nome", contains("Casual", "Formal", "Party", "Gym")))
+                .andExpect(jsonPath("$[*].nome", contains("Casual", "Social", "Festa", "Academia")))
                 .andExpect(jsonPath("$[0].slug").value("casual"))
                 .andExpect(jsonPath("$[0].imagem").value("casual.avif"));
     }
@@ -186,14 +195,18 @@ class HomepageControllerTest {
                 .andExpect(jsonPath("$[*].nota", everyItem(is(5.0))))
                 .andExpect(jsonPath("$[*].verificado", everyItem(is(true))))
                 .andExpect(jsonPath("$[*].texto", everyItem(not(containsString("\"")))))
-                .andExpect(jsonPath("$[*].texto", everyItem(not(containsString("”")))));
+                .andExpect(jsonPath("$[*].texto", everyItem(not(containsString("”")))))
+                .andExpect(jsonPath("$[0].texto", startsWith("Fiquei impressionada com a qualidade")))
+                .andExpect(jsonPath("$[*].texto", everyItem(containsString("Shop.co"))));
     }
 
     @Test
     void mostraEstatisticasEMarcas() throws Exception {
         mvc.perform(get("/api/institucional"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.estatisticas[*].valor", contains("200+", "2,000+", "30,000+")))
+                .andExpect(jsonPath("$.estatisticas[*].valor", contains("200+", "2.000+", "30.000+")))
+                .andExpect(jsonPath("$.estatisticas[*].rotulo", contains(
+                        "Marcas internacionais", "Produtos de alta qualidade", "Clientes satisfeitos")))
                 .andExpect(jsonPath("$.marcas[*].nome", contains("Versace", "Zara", "Gucci", "Prada", "Calvin Klein")))
                 .andExpect(jsonPath("$.marcas[*].logo", contains(
                         "versace.svg", null, null,
@@ -225,7 +238,7 @@ class HomepageControllerTest {
         jdbc.update("""
                 insert into secao_produto (secao_id, produto_id, ordem)
                 values ((select id from secao where slug = 'new-arrivals'),
-                        (select id from produto where nome = 'Faded Skinny Jeans'), 5)
+                        (select id from produto where nome = 'Calça jeans skinny desbotada'), 5)
                 """);
     }
 }
