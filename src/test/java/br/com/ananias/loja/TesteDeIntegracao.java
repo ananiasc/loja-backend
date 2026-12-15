@@ -1,7 +1,9 @@
 package br.com.ananias.loja;
 
+import br.com.ananias.loja.support.PostgresDeTeste;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 
 import java.lang.annotation.ElementType;
@@ -14,5 +16,6 @@ import java.lang.annotation.Target;
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
+@Import(PostgresDeTeste.class)
 public @interface TesteDeIntegracao {
 }

@@ -7,7 +7,7 @@ API da loja virtual acessada pelos clientes. Usa:
 - JWT assinado com HS256, pelo OAuth2 Resource Server do Spring Security
 - PostgreSQL 16 com migrações do Flyway
 - RustFS para as imagens, acessado pelo AWS SDK (API S3)
-- JUnit, Mockito, MockMvc e H2 nos testes
+- JUnit, Mockito, MockMvc e PostgreSQL com Testcontainers nos testes
 
 ## Executar
 
@@ -105,4 +105,4 @@ As propriedades ficam em `loja.limites`, no `application.yaml`:
 ./mvnw verify
 ```
 
-Os testes não usam o banco da aplicação. Eles rodam em um banco H2 em memória, no modo de compatibilidade com o PostgreSQL, com as mesmas migrações, e começam com o banco vazio. Os testes que precisam do catálogo carregam `src/test/resources/dados/loja.sql`. Também não dependem do RustFS.
+Os testes precisam do Docker ligado. Eles não usam o banco da aplicação: sobem um PostgreSQL 16 em container (`postgres:16.11-alpine`, a mesma versão do banco local) pelo Testcontainers, um só por execução da suíte, aplicam as migrações do Flyway e começam com o banco vazio. Os testes que precisam do catálogo carregam `src/test/resources/dados/loja.sql`. Também não dependem do RustFS.

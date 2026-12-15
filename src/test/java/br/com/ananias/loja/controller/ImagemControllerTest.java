@@ -39,8 +39,6 @@ class ImagemControllerTest {
     static void configurar(DynamicPropertyRegistry propriedades) {
         propriedades.add("loja.imagens.endpoint", ARMAZENAMENTO::endpoint);
         propriedades.add("loja.imagens.bucket", () -> ArmazenamentoFalso.BUCKET);
-        propriedades.add("spring.datasource.url",
-                () -> "jdbc:h2:mem:imagens;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE");
     }
 
     @AfterAll
