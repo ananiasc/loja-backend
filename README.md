@@ -1,6 +1,27 @@
 # Loja backend
 
-API da loja virtual acessada pelos clientes. Usa:
+API da loja virtual acessada pelos clientes.
+
+## Projetos da loja
+
+A loja é formada por três repositórios que usam o mesmo banco PostgreSQL e o mesmo bucket de imagens (RustFS):
+
+| projeto | o que é | porta local |
+|---|---|---|
+| [loja-backoffice](https://github.com/ananiasc/loja-backoffice) | painel administrativo (JSF/PrimeFaces): cadastra produtos, categorias, seções, estilos e bloqueia clientes; dono de todas as migrações do banco | 8080 |
+| [loja-backend](https://github.com/ananiasc/loja-backend) (este repositório) | API REST usada pelo site: lê o catálogo, cadastra e autentica clientes e serve as imagens | 8081 |
+| [loja-frontend](https://github.com/ananiasc/loja-frontend) | site da loja para os clientes (Angular com SSR) | 4200 |
+
+Como se relacionam:
+
+- O **backoffice** cria e altera a estrutura do banco (Flyway) e grava os dados do catálogo e as imagens no bucket.
+- O **backend** não tem migrações: valida a estrutura criada pelo backoffice, lê o catálogo, grava só os clientes do
+  site e entrega tudo ao site pela API.
+- O **frontend** não acessa banco nem bucket: tudo passa pela API do backend, inclusive as imagens.
+
+Para subir tudo localmente: banco e RustFS no ar, depois o backoffice (aplica as migrações), o backend e o site.
+
+## Tecnologias
 
 - Java 21
 - Spring Boot 4.2.0 (Web MVC, Data JPA, Security, Validation)
@@ -68,15 +89,30 @@ O código segue o MVC, com um pacote por camada em `br.com.ananias.loja`:
 | GET | `/api/institucional` | público |
 | GET | `/imagens/{nome}` | público |
 
-`GET /api/produtos` aceita `busca`, `categoria` (slug), `ordem` (`NOME`, `MENOR_PRECO`, `MAIOR_PRECO`), `pagina` (começa em 0) e `tamanho` (até 100). A `busca` tem até 100 caracteres.
+`GET /api/produtos` aceita `busca`, `categoria` (slug), `ordem` (`NOME`, `MENOR_PRECO`, `MAIOR_PRECO`), `pagina` (de 0 a 10000, padrão 0) e `tamanho` (de 1 a 100, padrão 20). A `busca` tem até 100 caracteres.
 
 `GET /api/secoes/{slug}/produtos` aceita `limite` (de 1 a 20, padrão 4) e só existe para seções do tipo `PRODUTOS`.
+
+A loja só mostra o que está ativo:
+
+- `GET /api/categorias` devolve só categorias ativas.
+- `GET /api/produtos`, `GET /api/produtos/{id}` e `GET /api/secoes/{slug}/produtos` devolvem só produtos ativos de categorias ativas. Produto inativo, ou de categoria inativa, responde 404 em `/api/produtos/{id}`.
+- `GET /api/estilos` devolve só estilos ativos.
+- `GET /api/secoes` devolve só seções ativas.
+
+Quem ativa e inativa categorias, produtos, estilos e seções é o `loja-backoffice`. Este projeto só lê.
 
 `/api/avaliacoes` e `/api/institucional` devolvem dados fixos, definidos em `ConteudoMockService`.
 
 As imagens ficam na raiz de um bucket privado do RustFS, que precisa existir antes do uso. O banco guarda a URL completa de cada objeto e a API devolve só o nome do arquivo. `GET /imagens/{nome}` busca o arquivo no RustFS e devolve os bytes: responde 404 se ele não existir e 503 se o RustFS não atender.
 
 Nas rotas com token, envie o cabeçalho `Authorization: Bearer <token>`. O token vale 1 hora.
+
+O cliente bloqueado pelo backoffice não entra:
+
+- No login, o cliente bloqueado com a senha certa recebe a mesma resposta da senha errada (401, "E-mail ou senha inválidos"), e a tentativa conta no limite de falhas.
+- Se o cliente for bloqueado depois do login, toda requisição com o token dele recebe 401 com `WWW-Authenticate` contendo `invalid_token`.
+- O backend só lê a coluna de bloqueio (`ativo` do cliente) e nunca a grava: quem bloqueia e desbloqueia é o `loja-backoffice`.
 
 Toda rota nova exige token, a menos que seja liberada em `SegurancaConfig`.
 
@@ -104,7 +140,7 @@ As propriedades ficam em `loja.limites`, no `application.yaml`:
 ## Testar
 
 ```bash
-./mvnw verify
+./mvnw test
 ```
 
 Os testes não usam banco de dados nem Docker e não dependem do RustFS nem de outro projeto. Os controllers são testados com `@WebMvcTest`, com a segurança e o JWT reais e os services trocados por mocks (`@MockitoBean`): conferem status, JSON, mensagens de erro, limites, cabeçalhos e regras de acesso. Os services são testados com os repositories e o cliente do armazenamento de imagens mockados.
