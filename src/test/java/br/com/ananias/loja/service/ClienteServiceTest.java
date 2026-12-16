@@ -68,6 +68,14 @@ class ClienteServiceTest {
     }
 
     @Test
+    void consultaASituacaoPeloRepositorio() {
+        when(repository.existsByIdAndAtivoTrue(1L)).thenReturn(true);
+
+        assertThat(service.estaAtivo(1L)).isTrue();
+        assertThat(service.estaAtivo(2L)).isFalse();
+    }
+
+    @Test
     void recusaEmailGravadoPorCadastroSimultaneo() {
         when(repository.saveAndFlush(any())).thenThrow(new DataIntegrityViolationException("uk_cliente_email"));
 

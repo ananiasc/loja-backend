@@ -4,6 +4,7 @@ import br.com.ananias.loja.config.CorsProperties;
 import br.com.ananias.loja.config.JwtConfig;
 import br.com.ananias.loja.config.JwtProperties;
 import br.com.ananias.loja.config.SegurancaConfig;
+import br.com.ananias.loja.repository.ClienteRepository;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Import;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -20,6 +21,6 @@ import java.lang.annotation.Target;
 @ActiveProfiles("test")
 @Import({SegurancaConfig.class, JwtConfig.class})
 @EnableConfigurationProperties({JwtProperties.class, CorsProperties.class})
-@MockitoBean(types = UserDetailsService.class)
+@MockitoBean(types = {UserDetailsService.class, ClienteRepository.class})
 public @interface TesteDeController {
 }

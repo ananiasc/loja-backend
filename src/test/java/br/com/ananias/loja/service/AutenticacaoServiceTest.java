@@ -34,6 +34,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -46,6 +47,7 @@ class AutenticacaoServiceTest {
     private static final String OUTRO_IP = "203.0.113.2";
     private static final String CERTA = "senha-certa";
     private static final String ERRADA = "senha-errada";
+    private static final String BLOQUEADA = "bloqueada@loja.com";
 
     private final RelogioDeTeste relogio = new RelogioDeTeste();
     private final LimitesProperties limites = new LimitesProperties(
@@ -70,9 +72,15 @@ class AutenticacaoServiceTest {
             if (!CERTA.equals(pedido.getCredentials())) {
                 throw new BadCredentialsException("inválida");
             }
+            if (BLOQUEADA.equals(pedido.getName())) {
+                return UsernamePasswordAuthenticationToken.authenticated(
+                        new ClienteAutenticado(2L, BLOQUEADA, "hash"), null, List.of());
+            }
             ClienteAutenticado cliente = new ClienteAutenticado(1L, "maria@loja.com", "hash");
             return UsernamePasswordAuthenticationToken.authenticated(cliente, null, List.of());
         });
+        when(clientes.estaAtivo(1L)).thenReturn(true);
+        when(clientes.estaAtivo(2L)).thenReturn(false);
         when(tokens.gerar(1L)).thenReturn(Jwt.withTokenValue("token").header("alg", "HS256")
                 .expiresAt(Instant.parse("2026-12-14T13:00:00Z")).subject("1").build());
     }
@@ -170,6 +178,52 @@ class AutenticacaoServiceTest {
 
         falhar("maria@loja.com", IP, 5);
         assertBloqueado("maria@loja.com", IP);
+    }
+
+    @Test
+    void clienteBloqueadoComSenhaCertaRecebeOMesmoErroDaSenhaErrada() {
+        assertThatThrownBy(() -> service.entrar(BLOQUEADA, CERTA, IP))
+                .isExactlyInstanceOf(BadCredentialsException.class);
+
+        verify(tokens, never()).gerar(any());
+    }
+
+    @Test
+    void ativoEBloqueadoFazemAMesmaConsultaDepoisDaSenha() {
+        service.entrar("maria@loja.com", CERTA, IP);
+        assertThatThrownBy(() -> service.entrar(BLOQUEADA, CERTA, IP)).isInstanceOf(BadCredentialsException.class);
+
+        verify(clientes).estaAtivo(1L);
+        verify(clientes).estaAtivo(2L);
+    }
+
+    @Test
+    void senhaErradaNaoConsultaASituacao() {
+        falhar(BLOQUEADA, IP, 1);
+
+        verify(clientes, never()).estaAtivo(any());
+    }
+
+    @Test
+    void erroAoConsultarASituacaoNaoContaComoFalha() {
+        when(clientes.estaAtivo(1L)).thenThrow(new IllegalStateException("banco"));
+        for (int i = 0; i < 5; i++) {
+            assertThatThrownBy(() -> service.entrar("maria@loja.com", CERTA, IP))
+                    .isInstanceOf(IllegalStateException.class);
+        }
+
+        falhar("maria@loja.com", IP, 5);
+        assertBloqueado("maria@loja.com", IP);
+    }
+
+    @Test
+    void loginDeClienteBloqueadoContaComoFalha() {
+        for (int i = 0; i < 5; i++) {
+            assertThatThrownBy(() -> service.entrar(BLOQUEADA, CERTA, IP))
+                    .isInstanceOf(BadCredentialsException.class);
+        }
+
+        assertBloqueado(BLOQUEADA, IP);
     }
 
     @Test

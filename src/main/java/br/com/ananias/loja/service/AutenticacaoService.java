@@ -60,10 +60,14 @@ public class AutenticacaoService {
             throw erro;
         }
 
-        Authentication autenticacao;
+        ClienteAutenticado cliente;
         try {
-            autenticacao = vagas.executar(() -> authenticationManager.authenticate(
+            Authentication autenticacao = vagas.executar(() -> authenticationManager.authenticate(
                     UsernamePasswordAuthenticationToken.unauthenticated(email, senha)));
+            cliente = (ClienteAutenticado) autenticacao.getPrincipal();
+            if (!clientes.estaAtivo(cliente.id())) {
+                throw new BadCredentialsException("Cliente bloqueado");
+            }
         } catch (BadCredentialsException erro) {
             throw erro;
         } catch (RuntimeException erro) {
@@ -73,7 +77,6 @@ public class AutenticacaoService {
         }
         falhasPorEmail.limpar(origem);
         doIp.devolver();
-        ClienteAutenticado cliente = (ClienteAutenticado) autenticacao.getPrincipal();
         return TokenResponse.de(tokens.gerar(cliente.id()));
     }
 

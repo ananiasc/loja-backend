@@ -4,6 +4,7 @@ import br.com.ananias.loja.TesteDeController;
 import br.com.ananias.loja.dto.ClienteResponse;
 import br.com.ananias.loja.dto.TokenResponse;
 import br.com.ananias.loja.exception.EmailJaCadastradoException;
+import br.com.ananias.loja.repository.ClienteRepository;
 import br.com.ananias.loja.service.AutenticacaoService;
 import br.com.ananias.loja.service.ClienteService;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
@@ -26,6 +27,8 @@ import java.time.Instant;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
+import static org.hamcrest.Matchers.containsString;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
@@ -46,6 +49,9 @@ class AutenticacaoControllerTest {
 
     @Autowired
     private JwtEncoder encoder;
+
+    @Autowired
+    private ClienteRepository repositorio;
 
     @MockitoBean
     private AutenticacaoService autenticacao;
@@ -79,6 +85,7 @@ class AutenticacaoControllerTest {
 
     @Test
     void consultaOsPropriosDadosComTokenValido() throws Exception {
+        given(repositorio.existsByIdAndAtivoTrue(1L)).willReturn(true);
         given(clientes.buscar(1L)).willReturn(new ClienteResponse(1L, "Maria", "maria@loja.com"));
 
         consultarDados(token(encoder, "loja-backend", Instant.now().plusSeconds(3600)))
@@ -131,6 +138,36 @@ class AutenticacaoControllerTest {
         mvc.perform(get("/api/clientes/eu")).andExpect(status().isUnauthorized());
 
         verifyNoInteractions(clientes);
+    }
+
+    @Test
+    void recusaTokenDeClienteBloqueadoDepoisDoLogin() throws Exception {
+        given(repositorio.existsByIdAndAtivoTrue(1L)).willReturn(false);
+
+        consultarDados(token(encoder, "loja-backend", Instant.now().plusSeconds(3600)))
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().string("WWW-Authenticate", containsString("invalid_token")));
+
+        verify(repositorio).existsByIdAndAtivoTrue(1L);
+        verifyNoInteractions(clientes);
+    }
+
+    @Test
+    void recusaTokenSemClienteNoSubject() throws Exception {
+        consultarDados(token(encoder, "loja-backend", Instant.now().plusSeconds(3600), "maria"))
+                .andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(repositorio, clientes);
+    }
+
+    @Test
+    void respondeAoLoginDeClienteBloqueadoComoASenhaErrada() throws Exception {
+        given(autenticacao.entrar(any(), any(), any())).willThrow(new BadCredentialsException("Cliente bloqueado"));
+
+        entrar("bloqueada@loja.com", SENHA)
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.title").value("Não autorizado"))
+                .andExpect(jsonPath("$.detail").value("E-mail ou senha inválidos"));
     }
 
     @Test
@@ -187,9 +224,13 @@ class AutenticacaoControllerTest {
     }
 
     private String token(JwtEncoder emissor, String nomeDoEmissor, Instant expiraEm) {
+        return token(emissor, nomeDoEmissor, expiraEm, "1");
+    }
+
+    private String token(JwtEncoder emissor, String nomeDoEmissor, Instant expiraEm, String cliente) {
         JwtClaimsSet claims = JwtClaimsSet.builder()
                 .issuer(nomeDoEmissor)
-                .subject("1")
+                .subject(cliente)
                 .issuedAt(expiraEm.minusSeconds(3600))
                 .expiresAt(expiraEm)
                 .build();

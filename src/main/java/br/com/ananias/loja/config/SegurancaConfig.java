@@ -1,5 +1,6 @@
 package br.com.ananias.loja.config;
 
+import br.com.ananias.loja.repository.ClienteRepository;
 import jakarta.servlet.DispatcherType;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
@@ -48,7 +49,8 @@ public class SegurancaConfig {
 
     @Bean
     SecurityFilterChain filtros(
-            HttpSecurity http, @Qualifier("handlerExceptionResolver") HandlerExceptionResolver erros) {
+            HttpSecurity http, @Qualifier("handlerExceptionResolver") HandlerExceptionResolver erros,
+            ClienteRepository clientes) {
         FiltroDeTamanhoDoCorpo filtroDeTamanho = new FiltroDeTamanhoDoCorpo(
                 PathPatternRequestMatcher.withDefaults().matcher("/api/autenticacao/**"), erros);
         return http
@@ -66,7 +68,8 @@ public class SegurancaConfig {
                         .requestMatchers(HttpMethod.GET, LEITURA_PUBLICA).permitAll()
                         .requestMatchers(HttpMethod.HEAD, LEITURA_PUBLICA).permitAll()
                         .anyRequest().authenticated())
-                .oauth2ResourceServer(servidor -> servidor.jwt(Customizer.withDefaults()))
+                .oauth2ResourceServer(servidor -> servidor.jwt(jwt -> jwt
+                        .jwtAuthenticationConverter(new ConversorDoTokenDeCliente(clientes))))
                 .build();
     }
 
