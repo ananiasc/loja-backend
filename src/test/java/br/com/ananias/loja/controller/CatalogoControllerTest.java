@@ -192,6 +192,15 @@ class CatalogoControllerTest {
     }
 
     @Test
+    void naoEncontraProdutoDeCategoriaInativa() throws Exception {
+        given(service.buscar(8L)).willThrow(new RecursoNaoEncontradoException("Produto não encontrado"));
+
+        mvc.perform(get("/api/produtos/{id}", 8))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("Produto não encontrado"));
+    }
+
+    @Test
     void liberaHeadNasRotasPublicasDoCatalogo() throws Exception {
         given(service.listarCategorias()).willReturn(List.of());
         given(service.pesquisar(any(), any(), any(), anyInt(), anyInt())).willReturn(Page.empty());

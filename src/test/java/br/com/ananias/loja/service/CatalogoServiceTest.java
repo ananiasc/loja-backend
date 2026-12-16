@@ -23,7 +23,10 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 
 @ExtendWith(MockitoExtension.class)
 class CatalogoServiceTest {
@@ -38,13 +41,14 @@ class CatalogoServiceTest {
     private CatalogoService service;
 
     @Test
-    void listaCategoriasPeloNome() {
-        given(categorias.findAll(Sort.by("nome"))).willReturn(List.of(
+    void listaSoCategoriasAtivasPeloNome() {
+        given(categorias.findByAtivoTrue(Sort.by("nome"))).willReturn(List.of(
                 new Categoria("Monitores", "monitores"), new Categoria("Periféricos", "perifericos")));
 
         assertThat(service.listarCategorias())
                 .extracting(CategoriaResponse::slug)
                 .containsExactly("monitores", "perifericos");
+        verify(categorias, never()).findAll(any(Sort.class));
     }
 
     @Test
@@ -69,15 +73,25 @@ class CatalogoServiceTest {
 
     @Test
     void buscaProdutoAtivo() {
-        given(produtos.findByIdAndAtivoTrue(7L))
+        given(produtos.findByIdAndAtivoTrueAndCategoriaAtivoTrue(7L))
                 .willReturn(Optional.of(new ProdutoDeTeste("Teclado", "349.90").id(7).produto()));
 
         assertThat(service.buscar(7L).nome()).isEqualTo("Teclado");
     }
 
     @Test
+    void naoEncontraProdutoDeCategoriaInativa() {
+        given(produtos.findByIdAndAtivoTrueAndCategoriaAtivoTrue(8L)).willReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.buscar(8L))
+                .isInstanceOf(RecursoNaoEncontradoException.class)
+                .hasMessage("Produto não encontrado");
+        verify(produtos, never()).findById(any());
+    }
+
+    @Test
     void naoEncontraProdutoInativoOuInexistente() {
-        given(produtos.findByIdAndAtivoTrue(7L)).willReturn(Optional.empty());
+        given(produtos.findByIdAndAtivoTrueAndCategoriaAtivoTrue(7L)).willReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.buscar(7L))
                 .isInstanceOf(RecursoNaoEncontradoException.class)
