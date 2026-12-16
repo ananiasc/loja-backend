@@ -7,5 +7,5 @@ import java.util.List;
 
 public interface EstiloRepository extends JpaRepository<Estilo, Long> {
 
-    List<Estilo> findAllByOrderByOrdemAscIdAsc();
+    List<Estilo> findByAtivoTrueOrderByOrdemAscIdAsc();
 }

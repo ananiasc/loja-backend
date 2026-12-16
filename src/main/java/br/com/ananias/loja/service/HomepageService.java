@@ -42,7 +42,7 @@ public class HomepageService {
     }
 
     public List<EstiloResponse> listarEstilos() {
-        return estilos.findAllByOrderByOrdemAscIdAsc().stream()
+        return estilos.findByAtivoTrueOrderByOrdemAscIdAsc().stream()
                 .map(EstiloResponse::de)
                 .toList();
     }

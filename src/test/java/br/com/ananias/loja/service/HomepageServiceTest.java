@@ -26,7 +26,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 
 @ExtendWith(MockitoExtension.class)
 class HomepageServiceTest {
@@ -91,13 +93,23 @@ class HomepageServiceTest {
         given(casual.getImagemUrl()).willReturn("http://localhost:1/bucket-de-teste/casual.avif");
         Estilo semImagem = mock(Estilo.class);
         given(semImagem.getNome()).willReturn("Academia");
-        given(estilos.findAllByOrderByOrdemAscIdAsc()).willReturn(List.of(casual, semImagem));
+        given(estilos.findByAtivoTrueOrderByOrdemAscIdAsc()).willReturn(List.of(casual, semImagem));
 
         assertThat(service.listarEstilos())
                 .extracting(EstiloResponse::nome, EstiloResponse::imagem)
                 .containsExactly(
                         tuple("Casual", "casual.avif"),
                         tuple("Academia", null));
+    }
+
+    @Test
+    void listaSoEstilosAtivos() {
+        given(estilos.findByAtivoTrueOrderByOrdemAscIdAsc()).willReturn(List.of());
+
+        assertThat(service.listarEstilos()).isEmpty();
+
+        verify(estilos).findByAtivoTrueOrderByOrdemAscIdAsc();
+        verifyNoMoreInteractions(estilos);
     }
 
     private static Secao secao(String slug, TipoSecao tipo) {
