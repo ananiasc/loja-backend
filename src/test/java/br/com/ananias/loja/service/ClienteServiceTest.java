@@ -10,6 +10,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -46,12 +47,32 @@ class ClienteServiceTest {
     }
 
     @Test
+    void guardaSomenteOHashDaSenha() {
+        ClienteService comBcrypt = new ClienteService(repository, new BCryptPasswordEncoder(4));
+        when(repository.saveAndFlush(any())).thenAnswer(chamada -> chamada.getArgument(0));
+
+        comBcrypt.cadastrar("Maria", "maria@loja.com", "senha-segura");
+
+        ArgumentCaptor<Cliente> salvo = ArgumentCaptor.forClass(Cliente.class);
+        verify(repository).saveAndFlush(salvo.capture());
+        assertThat(salvo.getValue().getSenhaHash()).startsWith("$2").doesNotContain("senha-segura");
+    }
+
+    @Test
     void recusaEmailExistente() {
         when(repository.existsByEmail("maria@loja.com")).thenReturn(true);
 
         assertThatThrownBy(() -> service.cadastrar("Maria", "maria@loja.com", "senha-segura"))
                 .isInstanceOf(EmailJaCadastradoException.class);
         verify(repository, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void consultaASituacaoPeloRepositorio() {
+        when(repository.existsByIdAndAtivoTrue(1L)).thenReturn(true);
+
+        assertThat(service.estaAtivo(1L)).isTrue();
+        assertThat(service.estaAtivo(2L)).isFalse();
     }
 
     @Test

@@ -25,7 +25,7 @@ public class CatalogoService {
     }
 
     public List<CategoriaResponse> listarCategorias() {
-        return categorias.findAll(Sort.by("nome")).stream()
+        return categorias.findByAtivoTrue(Sort.by("nome")).stream()
                 .map(CategoriaResponse::de)
                 .toList();
     }
@@ -36,7 +36,7 @@ public class CatalogoService {
     }
 
     public ProdutoResponse buscar(Long id) {
-        return produtos.findByIdAndAtivoTrue(id)
+        return produtos.findByIdAndAtivoTrueAndCategoriaAtivoTrue(id)
                 .map(ProdutoResponse::de)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Produto não encontrado"));
     }

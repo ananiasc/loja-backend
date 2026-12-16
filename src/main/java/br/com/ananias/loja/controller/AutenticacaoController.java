@@ -4,14 +4,10 @@ import br.com.ananias.loja.dto.CadastroRequest;
 import br.com.ananias.loja.dto.ClienteResponse;
 import br.com.ananias.loja.dto.LoginRequest;
 import br.com.ananias.loja.dto.TokenResponse;
-import br.com.ananias.loja.model.ClienteAutenticado;
-import br.com.ananias.loja.service.ClienteService;
-import br.com.ananias.loja.service.TokenService;
+import br.com.ananias.loja.service.AutenticacaoService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -22,28 +18,20 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/autenticacao")
 public class AutenticacaoController {
 
-    private final ClienteService clienteService;
-    private final AuthenticationManager authenticationManager;
-    private final TokenService tokenService;
+    private final AutenticacaoService service;
 
-    public AutenticacaoController(ClienteService clienteService, AuthenticationManager authenticationManager,
-                                  TokenService tokenService) {
-        this.clienteService = clienteService;
-        this.authenticationManager = authenticationManager;
-        this.tokenService = tokenService;
+    public AutenticacaoController(AutenticacaoService service) {
+        this.service = service;
     }
 
     @PostMapping("/cadastro")
     @ResponseStatus(HttpStatus.CREATED)
-    ClienteResponse cadastrar(@Valid @RequestBody CadastroRequest request) {
-        return clienteService.cadastrar(request.nome(), request.email(), request.senha());
+    ClienteResponse cadastrar(@Valid @RequestBody CadastroRequest request, HttpServletRequest conexao) {
+        return service.cadastrar(request.nome(), request.email(), request.senha(), conexao.getRemoteAddr());
     }
 
     @PostMapping("/login")
-    TokenResponse entrar(@Valid @RequestBody LoginRequest request) {
-        Authentication autenticacao = authenticationManager.authenticate(
-                UsernamePasswordAuthenticationToken.unauthenticated(request.email(), request.senha()));
-        ClienteAutenticado cliente = (ClienteAutenticado) autenticacao.getPrincipal();
-        return TokenResponse.de(tokenService.gerar(cliente.id()));
+    TokenResponse entrar(@Valid @RequestBody LoginRequest request, HttpServletRequest conexao) {
+        return service.entrar(request.email(), request.senha(), conexao.getRemoteAddr());
     }
 }

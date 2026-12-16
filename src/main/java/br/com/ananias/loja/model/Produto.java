@@ -8,6 +8,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.ManyToOne;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 
 @Entity
 public class Produto {
@@ -21,6 +22,10 @@ public class Produto {
     private String descricao;
 
     private BigDecimal preco;
+
+    private BigDecimal precoOriginal;
+
+    private BigDecimal nota;
 
     private int estoque;
 
@@ -41,6 +46,7 @@ public class Produto {
         this.estoque = estoque;
         this.categoria = categoria;
         this.ativo = true;
+        this.nota = new BigDecimal("0.0");
     }
 
     public void desativar() {
@@ -61,6 +67,24 @@ public class Produto {
 
     public BigDecimal getPreco() {
         return preco;
+    }
+
+    public BigDecimal getPrecoOriginal() {
+        return precoOriginal;
+    }
+
+    public Integer getPercentualDesconto() {
+        if (precoOriginal == null) {
+            return null;
+        }
+        return precoOriginal.subtract(preco)
+                .multiply(BigDecimal.valueOf(100))
+                .divide(precoOriginal, 0, RoundingMode.HALF_UP)
+                .intValue();
+    }
+
+    public BigDecimal getNota() {
+        return nota;
     }
 
     public int getEstoque() {

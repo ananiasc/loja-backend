@@ -12,6 +12,7 @@ spring:
 
 server:
   port: 8081
+  forward-headers-strategy: none
 
 loja:
   jwt:
@@ -19,3 +20,17 @@ loja:
     validade: 1h
   cors:
     origens: ${LOJA_CORS_ORIGENS}
+  limites:
+    login-por-email: 5
+    login-por-ip: 30
+    login-janela: 15m
+    cadastro-por-ip: 10
+    cadastro-janela: 1h
+    maximo-de-entradas: 10000
+    senhas-simultaneas: 4
+    espera-por-vaga: 800ms
+  imagens:
+    endpoint: ${LOJA_IMAGENS_ENDPOINT}
+    bucket: ${LOJA_IMAGENS_BUCKET}
+    chave-acesso: ${LOJA_IMAGENS_CHAVE_ACESSO}
+    chave-secreta: ${LOJA_IMAGENS_CHAVE_SECRETA}

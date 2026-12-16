@@ -41,6 +41,10 @@ public class ClienteService {
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Cliente não encontrado"));
     }
 
+    public boolean estaAtivo(Long id) {
+        return repository.existsByIdAndAtivoTrue(id);
+    }
+
     static String normalizar(String email) {
         return email.strip().toLowerCase(Locale.ROOT);
     }
