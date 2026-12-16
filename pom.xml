@@ -10,7 +10,7 @@
   </parent>
   <groupId>br.com.ananias</groupId>
   <artifactId>loja-backend</artifactId>
-  <version>0.0.1-SNAPSHOT</version>
+  <version>0.1.0</version>
   <name>loja-backend</name>
   <description>API da loja virtual acessada pelos clientes</description>
   <properties>
