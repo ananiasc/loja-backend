@@ -65,10 +65,12 @@ O código segue o MVC, com um pacote por camada em `br.com.ananias.loja`:
 | Pacote | Conteúdo |
 | --- | --- |
 | `controller` | rotas HTTP |
-| `service` | regras de negócio |
+| `service` | só as interfaces `*Service`, com o contrato das regras de negócio |
+| `service.impl` | implementações dos services (`<Nome>Impl`), com as regras de negócio |
+| `service.impl.<assunto>` | classes usadas só por dentro das implementações (ex.: `tentativa`, a mecânica da janela de tentativas) |
 | `repository` | acesso ao banco com Spring Data JPA |
 | `model` | entidades e demais tipos do domínio |
-| `dto` | dados de entrada e saída da API, que fazem o papel da View |
+| `dto` | dados de entrada e saída da API, que fazem o papel da View, e dados que passam pelas interfaces dos services |
 | `config` | segurança, JWT, CORS e armazenamento de imagens |
 | `exception` | exceções e tratamento de erros |
 
@@ -102,7 +104,7 @@ A loja só mostra o que está ativo:
 
 Quem ativa e inativa categorias, produtos, estilos e seções é o `loja-backoffice`. Este projeto só lê.
 
-`/api/avaliacoes` e `/api/institucional` devolvem dados fixos, definidos em `ConteudoMockService`.
+`/api/avaliacoes` e `/api/institucional` devolvem dados fixos, definidos em `ConteudoMockServiceImpl`.
 
 As imagens ficam na raiz de um bucket privado do RustFS, que precisa existir antes do uso. O banco guarda a URL completa de cada objeto e a API devolve só o nome do arquivo. `GET /imagens/{nome}` busca o arquivo no RustFS e devolve os bytes: responde 404 se ele não existir e 503 se o RustFS não atender.
 
@@ -143,4 +145,4 @@ As propriedades ficam em `loja.limites`, no `application.yaml`:
 ./mvnw test
 ```
 
-Os testes não usam banco de dados nem Docker e não dependem do RustFS nem de outro projeto. Os controllers são testados com `@WebMvcTest`, com a segurança e o JWT reais e os services trocados por mocks (`@MockitoBean`): conferem status, JSON, mensagens de erro, limites, cabeçalhos e regras de acesso. Os services são testados com os repositories e o cliente do armazenamento de imagens mockados.
+Os testes não usam banco de dados nem Docker e não dependem do RustFS nem de outro projeto. Os controllers são testados com `@WebMvcTest`, com a segurança e o JWT reais e os services trocados por mocks (`@MockitoBean`): conferem status, JSON, mensagens de erro, limites, cabeçalhos e regras de acesso. Os services são testados pela implementação (`<Nome>ImplTest`), com os repositories e o cliente do armazenamento de imagens mockados.

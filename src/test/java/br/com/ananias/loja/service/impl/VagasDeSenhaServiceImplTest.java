@@ -1,4 +1,4 @@
-package br.com.ananias.loja.service;
+package br.com.ananias.loja.service.impl;
 
 import br.com.ananias.loja.config.LimitesProperties;
 import br.com.ananias.loja.exception.SemVagaException;
@@ -14,9 +14,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @Timeout(10)
-class VagasDeSenhaTest {
+class VagasDeSenhaServiceImplTest {
 
-    private final VagasDeSenha vagas = new VagasDeSenha(new LimitesProperties(
+    private final VagasDeSenhaServiceImpl vagas = new VagasDeSenhaServiceImpl(new LimitesProperties(
             5, 30, Duration.ofMinutes(15), 10, Duration.ofHours(1), 100, 4, Duration.ofMillis(50)));
 
     @Test

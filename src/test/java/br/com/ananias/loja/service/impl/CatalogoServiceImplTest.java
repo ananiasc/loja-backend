@@ -1,4 +1,4 @@
-package br.com.ananias.loja.service;
+package br.com.ananias.loja.service.impl;
 
 import br.com.ananias.loja.ProdutoDeTeste;
 import br.com.ananias.loja.dto.CategoriaResponse;
@@ -29,7 +29,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 @ExtendWith(MockitoExtension.class)
-class CatalogoServiceTest {
+class CatalogoServiceImplTest {
 
     @Mock
     private ProdutoRepository produtos;
@@ -38,7 +38,7 @@ class CatalogoServiceTest {
     private CategoriaRepository categorias;
 
     @InjectMocks
-    private CatalogoService service;
+    private CatalogoServiceImpl service;
 
     @Test
     void listaSoCategoriasAtivasPeloNome() {

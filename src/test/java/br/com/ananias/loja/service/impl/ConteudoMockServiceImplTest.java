@@ -1,4 +1,4 @@
-package br.com.ananias.loja.service;
+package br.com.ananias.loja.service.impl;
 
 import br.com.ananias.loja.dto.AvaliacaoResponse;
 import br.com.ananias.loja.dto.InstitucionalResponse;
@@ -9,9 +9,9 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-class ConteudoMockServiceTest {
+class ConteudoMockServiceImplTest {
 
-    private final ConteudoMockService service = new ConteudoMockService();
+    private final ConteudoMockServiceImpl service = new ConteudoMockServiceImpl();
 
     @Test
     void listaAvaliacoesVerificadasComNotaMaxima() {
