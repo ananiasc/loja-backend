@@ -5,10 +5,15 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import org.hibernate.envers.AuditTable;
+import org.hibernate.envers.Audited;
+import org.hibernate.envers.NotAudited;
 
 import java.time.Instant;
 
 @Entity
+@Audited(withModifiedFlag = true)
+@AuditTable(value = "cliente_aud", schema = "auditoria")
 public class Cliente {
 
     @Id
@@ -19,11 +24,12 @@ public class Cliente {
 
     private String email;
 
+    @NotAudited
     private String senhaHash;
 
     private Instant criadoEm;
 
-    @Column(insertable = false, updatable = false)
+    @Column(updatable = false)
     private boolean ativo = true;
 
     protected Cliente() {

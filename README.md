@@ -25,6 +25,7 @@ Para subir tudo localmente: banco e RustFS no ar, depois o backoffice (aplica as
 
 - Java 21
 - Spring Boot 4.2.0 (Web MVC, Data JPA, Security, Validation)
+- Hibernate Envers para o histórico das entidades gravadas
 - JWT assinado com HS256, pelo OAuth2 Resource Server do Spring Security
 - PostgreSQL 16, com a estrutura criada pelas migrações do `loja-backoffice`
 - RustFS para as imagens, acessado pelo AWS SDK (API S3)
@@ -65,10 +66,12 @@ O código segue o MVC, com um pacote por camada em `br.com.ananias.loja`:
 | Pacote | Conteúdo |
 | --- | --- |
 | `controller` | rotas HTTP |
-| `service` | regras de negócio |
+| `service` | só as interfaces `*Service`, com o contrato das regras de negócio |
+| `service.impl` | implementações dos services (`<Nome>Impl`), com as regras de negócio |
+| `service.impl.<assunto>` | classes usadas só por dentro das implementações (ex.: `tentativa`, a mecânica da janela de tentativas) |
 | `repository` | acesso ao banco com Spring Data JPA |
 | `model` | entidades e demais tipos do domínio |
-| `dto` | dados de entrada e saída da API, que fazem o papel da View |
+| `dto` | dados de entrada e saída da API, que fazem o papel da View, e dados que passam pelas interfaces dos services |
 | `config` | segurança, JWT, CORS e armazenamento de imagens |
 | `exception` | exceções e tratamento de erros |
 
@@ -102,7 +105,7 @@ A loja só mostra o que está ativo:
 
 Quem ativa e inativa categorias, produtos, estilos e seções é o `loja-backoffice`. Este projeto só lê.
 
-`/api/avaliacoes` e `/api/institucional` devolvem dados fixos, definidos em `ConteudoMockService`.
+`/api/avaliacoes` e `/api/institucional` devolvem dados fixos, definidos em `ConteudoMockServiceImpl`.
 
 As imagens ficam na raiz de um bucket privado do RustFS, que precisa existir antes do uso. O banco guarda a URL completa de cada objeto e a API devolve só o nome do arquivo. `GET /imagens/{nome}` busca o arquivo no RustFS e devolve os bytes: responde 404 se ele não existir e 503 se o RustFS não atender.
 
@@ -112,9 +115,21 @@ O cliente bloqueado pelo backoffice não entra:
 
 - No login, o cliente bloqueado com a senha certa recebe a mesma resposta da senha errada (401, "E-mail ou senha inválidos"), e a tentativa conta no limite de falhas.
 - Se o cliente for bloqueado depois do login, toda requisição com o token dele recebe 401 com `WWW-Authenticate` contendo `invalid_token`.
-- O backend só lê a coluna de bloqueio (`ativo` do cliente) e nunca a grava: quem bloqueia e desbloqueia é o `loja-backoffice`.
+- O backend nunca altera a coluna de bloqueio (`ativo` do cliente): no cadastro grava `true`, igual ao padrão da coluna, e depois só lê. Quem bloqueia e desbloqueia é o `loja-backoffice`.
 
 Toda rota nova exige token, a menos que seja liberada em `SegurancaConfig`.
+
+## Auditoria
+
+Toda mudança numa entidade gravada pelo backend fica no histórico do Hibernate Envers. Hoje, a única é `Cliente`: cada cadastro gera uma linha em `auditoria.cliente_aud`. Leituras e login não geram histórico.
+
+- Cada revisão fica em `auditoria_backoffice.revinfo`, a mesma tabela usada pelo backoffice, mapeada em `model/Revisao`. O `login` da revisão fica sempre nulo, porque o site não tem usuário do painel.
+- Cada `<tabela>_aud` tem uma coluna `<propriedade>_mod` que diz o que mudou em cada revisão.
+- A senha (`@NotAudited`) e `versao` não entram no histórico.
+- O Envers copia o `insertable` da coluna para a `_aud`: um campo auditado com `insertable = false` sai nulo no histórico. Para proteger uma coluna que o backend não deve mudar, use `updatable = false`.
+- As tabelas `_aud`, a `revinfo` e a sequence são criadas pelas migrações do `loja-backoffice`. A API as confere na subida, com `ddl-auto: validate`.
+
+**Regra:** toda entidade gravada pelo backend é auditada, em `auditoria.<tabela>_aud`. Uma entidade nova que o backend grave (ex.: `pedido`) recebe `@Audited(withModifiedFlag = true)` e `@AuditTable(value = "<tabela>_aud", schema = "auditoria")`, e a migração do backoffice que cria a tabela cria também a sua `_aud`. Entidades que o backend só lê ficam sem `@Audited`: quem as audita é o backoffice.
 
 ## Limites
 
@@ -143,4 +158,4 @@ As propriedades ficam em `loja.limites`, no `application.yaml`:
 ./mvnw test
 ```
 
-Os testes não usam banco de dados nem Docker e não dependem do RustFS nem de outro projeto. Os controllers são testados com `@WebMvcTest`, com a segurança e o JWT reais e os services trocados por mocks (`@MockitoBean`): conferem status, JSON, mensagens de erro, limites, cabeçalhos e regras de acesso. Os services são testados com os repositories e o cliente do armazenamento de imagens mockados.
+Os testes não usam banco de dados nem Docker e não dependem do RustFS nem de outro projeto. Os controllers são testados com `@WebMvcTest`, com a segurança e o JWT reais e os services trocados por mocks (`@MockitoBean`): conferem status, JSON, mensagens de erro, limites, cabeçalhos e regras de acesso. Os services são testados pela implementação (`<Nome>ImplTest`), com os repositories e o cliente do armazenamento de imagens mockados.

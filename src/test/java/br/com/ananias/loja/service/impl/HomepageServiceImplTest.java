@@ -1,4 +1,4 @@
-package br.com.ananias.loja.service;
+package br.com.ananias.loja.service.impl;
 
 import br.com.ananias.loja.ProdutoDeTeste;
 import br.com.ananias.loja.dto.EstiloResponse;
@@ -31,7 +31,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 
 @ExtendWith(MockitoExtension.class)
-class HomepageServiceTest {
+class HomepageServiceImplTest {
 
     @Mock
     private SecaoRepository secoes;
@@ -43,7 +43,7 @@ class HomepageServiceTest {
     private EstiloRepository estilos;
 
     @InjectMocks
-    private HomepageService service;
+    private HomepageServiceImpl service;
 
     @Test
     void listaSecoesAtivasNaOrdemDoRepositorio() {

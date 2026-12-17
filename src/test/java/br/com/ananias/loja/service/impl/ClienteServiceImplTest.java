@@ -1,4 +1,4 @@
-package br.com.ananias.loja.service;
+package br.com.ananias.loja.service.impl;
 
 import br.com.ananias.loja.exception.EmailJaCadastradoException;
 import br.com.ananias.loja.model.Cliente;
@@ -21,7 +21,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-class ClienteServiceTest {
+class ClienteServiceImplTest {
 
     @Mock
     private ClienteRepository repository;
@@ -30,7 +30,7 @@ class ClienteServiceTest {
     private PasswordEncoder passwordEncoder;
 
     @InjectMocks
-    private ClienteService service;
+    private ClienteServiceImpl service;
 
     @Test
     void cadastraComEmailNormalizadoESenhaCodificada() {
@@ -48,7 +48,7 @@ class ClienteServiceTest {
 
     @Test
     void guardaSomenteOHashDaSenha() {
-        ClienteService comBcrypt = new ClienteService(repository, new BCryptPasswordEncoder(4));
+        ClienteServiceImpl comBcrypt = new ClienteServiceImpl(repository, new BCryptPasswordEncoder(4));
         when(repository.saveAndFlush(any())).thenAnswer(chamada -> chamada.getArgument(0));
 
         comBcrypt.cadastrar("Maria", "maria@loja.com", "senha-segura");

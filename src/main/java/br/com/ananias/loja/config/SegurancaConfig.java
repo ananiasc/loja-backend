@@ -1,6 +1,7 @@
 package br.com.ananias.loja.config;
 
 import br.com.ananias.loja.repository.ClienteRepository;
+import br.com.ananias.loja.service.ClienteUserDetailsService;
 import jakarta.servlet.DispatcherType;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
@@ -14,7 +15,6 @@ import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
-import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
@@ -97,7 +97,7 @@ public class SegurancaConfig {
     }
 
     @Bean
-    AuthenticationManager authenticationManager(UserDetailsService usuarios, PasswordEncoder passwordEncoder) {
+    AuthenticationManager authenticationManager(ClienteUserDetailsService usuarios, PasswordEncoder passwordEncoder) {
         DaoAuthenticationProvider provedor = new DaoAuthenticationProvider(usuarios);
         provedor.setPasswordEncoder(passwordEncoder);
         return new ProviderManager(provedor);

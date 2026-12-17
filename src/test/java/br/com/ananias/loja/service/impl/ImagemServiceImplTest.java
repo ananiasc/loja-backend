@@ -1,9 +1,10 @@
-package br.com.ananias.loja.service;
+package br.com.ananias.loja.service.impl;
 
 import br.com.ananias.loja.config.ImagensProperties;
 import br.com.ananias.loja.exception.ArmazenamentoIndisponivelException;
 import br.com.ananias.loja.exception.RecursoNaoEncontradoException;
 import br.com.ananias.loja.model.Imagem;
+import br.com.ananias.loja.service.ImagemService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -40,7 +41,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
 @ExtendWith(MockitoExtension.class)
-class ImagemServiceTest {
+class ImagemServiceImplTest {
 
     private static final String BUCKET = "bucket-de-teste";
     private static final String ETAG = "\"etag-de-teste\"";
@@ -51,13 +52,13 @@ class ImagemServiceTest {
 
     private final AtomicBoolean abortado = new AtomicBoolean();
 
-    private ImagemService service;
+    private ImagemServiceImpl service;
 
     @BeforeEach
     void preparar() {
         ImagensProperties propriedades = mock(ImagensProperties.class);
         given(propriedades.bucket()).willReturn(BUCKET);
-        service = new ImagemService(s3, propriedades);
+        service = new ImagemServiceImpl(s3, propriedades);
     }
 
     @ParameterizedTest

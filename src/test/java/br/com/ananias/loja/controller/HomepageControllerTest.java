@@ -8,6 +8,7 @@ import br.com.ananias.loja.exception.RecursoNaoEncontradoException;
 import br.com.ananias.loja.model.TipoSecao;
 import br.com.ananias.loja.service.ConteudoMockService;
 import br.com.ananias.loja.service.HomepageService;
+import br.com.ananias.loja.service.impl.ConteudoMockServiceImpl;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -154,7 +155,7 @@ class HomepageControllerTest {
 
     @Test
     void listaAvaliacoes() throws Exception {
-        given(conteudo.listarAvaliacoes()).willReturn(new ConteudoMockService().listarAvaliacoes());
+        given(conteudo.listarAvaliacoes()).willReturn(new ConteudoMockServiceImpl().listarAvaliacoes());
 
         mvc.perform(get("/api/avaliacoes"))
                 .andExpect(status().isOk())
@@ -165,7 +166,7 @@ class HomepageControllerTest {
 
     @Test
     void mostraEstatisticasEMarcas() throws Exception {
-        given(conteudo.buscarInstitucional()).willReturn(new ConteudoMockService().buscarInstitucional());
+        given(conteudo.buscarInstitucional()).willReturn(new ConteudoMockServiceImpl().buscarInstitucional());
 
         mvc.perform(get("/api/institucional"))
                 .andExpect(status().isOk())
@@ -188,7 +189,7 @@ class HomepageControllerTest {
             "/api/secoes", "/api/secoes/new-arrivals/produtos", "/api/estilos", "/api/avaliacoes", "/api/institucional"})
     void liberaHeadNasRotasPublicas(String caminho) throws Exception {
         given(homepage.listarProdutos("new-arrivals", 4)).willReturn(List.of());
-        given(conteudo.buscarInstitucional()).willReturn(new ConteudoMockService().buscarInstitucional());
+        given(conteudo.buscarInstitucional()).willReturn(new ConteudoMockServiceImpl().buscarInstitucional());
 
         mvc.perform(head(caminho)).andExpect(status().isOk());
     }
