@@ -25,6 +25,7 @@ Para subir tudo localmente: banco e RustFS no ar, depois o backoffice (aplica as
 
 - Java 21
 - Spring Boot 4.2.0 (Web MVC, Data JPA, Security, Validation)
+- Hibernate Envers para o histórico das entidades gravadas
 - JWT assinado com HS256, pelo OAuth2 Resource Server do Spring Security
 - PostgreSQL 16, com a estrutura criada pelas migrações do `loja-backoffice`
 - RustFS para as imagens, acessado pelo AWS SDK (API S3)
@@ -114,9 +115,21 @@ O cliente bloqueado pelo backoffice não entra:
 
 - No login, o cliente bloqueado com a senha certa recebe a mesma resposta da senha errada (401, "E-mail ou senha inválidos"), e a tentativa conta no limite de falhas.
 - Se o cliente for bloqueado depois do login, toda requisição com o token dele recebe 401 com `WWW-Authenticate` contendo `invalid_token`.
-- O backend só lê a coluna de bloqueio (`ativo` do cliente) e nunca a grava: quem bloqueia e desbloqueia é o `loja-backoffice`.
+- O backend nunca altera a coluna de bloqueio (`ativo` do cliente): no cadastro grava `true`, igual ao padrão da coluna, e depois só lê. Quem bloqueia e desbloqueia é o `loja-backoffice`.
 
 Toda rota nova exige token, a menos que seja liberada em `SegurancaConfig`.
+
+## Auditoria
+
+Toda mudança numa entidade gravada pelo backend fica no histórico do Hibernate Envers. Hoje, a única é `Cliente`: cada cadastro gera uma linha em `auditoria.cliente_aud`. Leituras e login não geram histórico.
+
+- Cada revisão fica em `auditoria_backoffice.revinfo`, a mesma tabela usada pelo backoffice, mapeada em `model/Revisao`. O `login` da revisão fica sempre nulo, porque o site não tem usuário do painel.
+- Cada `<tabela>_aud` tem uma coluna `<propriedade>_mod` que diz o que mudou em cada revisão.
+- A senha (`@NotAudited`) e `versao` não entram no histórico.
+- O Envers copia o `insertable` da coluna para a `_aud`: um campo auditado com `insertable = false` sai nulo no histórico. Para proteger uma coluna que o backend não deve mudar, use `updatable = false`.
+- As tabelas `_aud`, a `revinfo` e a sequence são criadas pelas migrações do `loja-backoffice`. A API as confere na subida, com `ddl-auto: validate`.
+
+**Regra:** toda entidade gravada pelo backend é auditada, em `auditoria.<tabela>_aud`. Uma entidade nova que o backend grave (ex.: `pedido`) recebe `@Audited(withModifiedFlag = true)` e `@AuditTable(value = "<tabela>_aud", schema = "auditoria")`, e a migração do backoffice que cria a tabela cria também a sua `_aud`. Entidades que o backend só lê ficam sem `@Audited`: quem as audita é o backoffice.
 
 ## Limites
 
